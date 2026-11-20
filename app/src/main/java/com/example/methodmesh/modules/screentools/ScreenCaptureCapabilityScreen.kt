@@ -55,6 +55,14 @@ object ScreenCaptureCapabilityScreen : CapabilityScreenSpec {
         onConfirmed: (ExecutionResult) -> Unit,
         onCancel: () -> Unit
     ) {
+        if (context.presentationMode == com.example.methodmesh.transport.workflow.ui.CapabilityPresentationMode.Dashboard) {
+            ScreenToolsDashboard(
+                context = context,
+                onBack = onBack,
+                onCancel = onCancel
+            )
+            return
+        }
         val appContext = LocalContext.current
         val projectionManager = appContext.getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
         var status by rememberSaveable { mutableStateOf("Screen capture has not started.") }
