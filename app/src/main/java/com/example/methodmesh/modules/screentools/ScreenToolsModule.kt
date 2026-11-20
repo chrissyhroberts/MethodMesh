@@ -11,9 +11,10 @@ object ScreenToolsModule : MethodMeshModule {
     override val summary = "Capture a user-authorised screen and read text from volatile frames."
     override val iconKey = "document"
 
-    override fun as100Methods() = listOf(ScreenCaptureMethod, ScreenOcrMethod, ScreenVisualSelectMethod, ScreenMemoryMethod, ScreenExtractMethod, ScreenCropMethod, ScreenWebCaptureMethod, ScreenAppOpenMethod)
+    override fun as100Methods() = listOf(ScreenToolsDashboardMethod, ScreenCaptureMethod, ScreenOcrMethod, ScreenVisualSelectMethod, ScreenMemoryMethod, ScreenExtractMethod, ScreenCropMethod, ScreenWebCaptureMethod, ScreenAppOpenMethod)
 
     override fun rilBindings() = listOf(
+        RilBinding("open screen tools dashboard", ScreenToolsDashboardMethod.ID, "Open the complete native Screen Tools workflow workspace"),
         RilBinding("capture screen", ScreenCaptureMethod.ID, "Capture the permitted visible screen into volatile memory")
         ,RilBinding("read screen text", ScreenOcrMethod.ID, "Recognise text and word regions from a captured frame")
         ,RilBinding("select screen regions", ScreenVisualSelectMethod.ID, "Name normalized regions on a captured frame")
@@ -24,7 +25,7 @@ object ScreenToolsModule : MethodMeshModule {
         ,RilBinding("open application", ScreenAppOpenMethod.ID, "Dispatch an installed app or HTTPS deep link")
     )
 
-    override fun capabilityScreens() = listOf(ScreenCaptureCapabilityScreen, ScreenOcrCapabilityScreen, ScreenVisualSelectCapabilityScreen, ScreenMemoryCapabilityScreen, ScreenExtractCapabilityScreen, ScreenCropCapabilityScreen, ScreenWebCaptureCapabilityScreen, ScreenAppOpenCapabilityScreen)
+    override fun capabilityScreens() = listOf(ScreenToolsDashboardCapabilityScreen, ScreenCaptureCapabilityScreen, ScreenOcrCapabilityScreen, ScreenVisualSelectCapabilityScreen, ScreenMemoryCapabilityScreen, ScreenExtractCapabilityScreen, ScreenCropCapabilityScreen, ScreenWebCaptureCapabilityScreen, ScreenAppOpenCapabilityScreen)
 
     override fun capabilitySettings() = mapOf(
         ScreenCaptureMethod.ID to listOf(
