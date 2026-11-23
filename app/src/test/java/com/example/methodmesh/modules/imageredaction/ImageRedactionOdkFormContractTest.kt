@@ -25,6 +25,8 @@ class ImageRedactionOdkFormContractTest {
         }
 
         assertTrue("Workbook must invoke image.redact", "method_id='image.redact'" in xml)
+        assertTrue("Workbook must select an image mode", "input_redaction_mode='redact'" in xml)
+        assertTrue("Workbook must return the image mode", "redaction_mode" in xml)
         assertTrue("Workbook must request full payload metadata", "input_payload_mode='FULL'" in xml)
         assertTrue("Workbook must return the redacted image URI", ">redacted_image_uri<" in xml)
         assertTrue("Workbook must return the background audit JSON", ">methodmesh_full_json<" in xml)

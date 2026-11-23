@@ -7,7 +7,7 @@
 | **Redact photo** (`image.redact`) | **Take new photo** or **Choose saved photo** | New masked JPEG |
 | **Redact document / PDF** (`pdf.redact`) | **Scan document to redact** or **Open PDF from phone** | New masked, image-only PDF |
 
-These tools remove selected identifying features, labels, faces or other sensitive regions before export. The source is not overwritten or included as a result attachment. Review the complete redacted output before sharing; this is not secure deletion of the original from the phone.
+These tools remove or de-emphasise selected identifying features, labels, faces or other sensitive regions before export. The source is not overwritten or included as a result attachment. Review the complete output before sharing; this is not secure deletion of the original from the phone.
 
 Maturity: `image.redact` retains its existing Production status; `pdf.redact` is Development. The module's aggregate maturity reflects its Development member. Existing method IDs, image setting IDs/source tokens, output fields and image XLSForms are preserved.
 
@@ -77,7 +77,7 @@ The shared external return also includes `methodmesh_full_json` and read-granted
 
 ### `image.redact` — Redact photo
 
-Choose **Take new photo** or **Choose saved photo**, mark grid cells to mask, then choose **Create redacted image**. Share/save/return uses the new JPEG, not the original. Camera capture requests camera permission when necessary; denial/cancellation stays visible and permits retry. Saved photos use the phone's image picker without broad storage access. Both workflows retain the original source file unchanged.
+Choose **Take new photo** or **Choose saved photo**, select an image mode, mark grid cells, then choose **Create image**. **Redact** masks the selected cells, **Highlight** dims everything except the selected cells, and **Inverse** keeps the selected cells while masking the rest. Share/save/return uses the new JPEG, not the original. Camera capture requests camera permission when necessary; denial/cancellation stays visible and permits retry. Saved photos use the phone's image picker without broad storage access. Both workflows retain the original source file unchanged.
 
 Flat `input_source='file_picker'` calls now remain file-picker calls after shared input normalisation; they no longer silently fall back to the camera. The legacy `input_source` setting ID and `camera`/`file_picker` tokens are unchanged. The recorded source is the source actually loaded, so cancelling a replacement camera attempt cannot relabel an already-loaded saved photo. Changing the grid clears the old cell selection for explicit re-selection.
 
@@ -101,6 +101,7 @@ For ODK-style calls, `input_payload_mode='FULL'` returns the redacted image URI 
 | `input_grid_rows` | Number of mask-grid rows. |
 | `input_grid_columns` | Number of mask-grid columns. |
 | `input_redaction_style` | `black` or `white`. |
+| `input_redaction_mode` | `redact` (default), `highlight`, or `inverse`. |
 
 ## Intent examples
 
@@ -125,6 +126,7 @@ com.example.methodmesh.EXECUTE_METHOD(method_id='image.redact',input_source='fil
 | `redaction_grid_rows` | Grid rows used. |
 | `redaction_grid_columns` | Grid columns used. |
 | `redaction_style` | Mask colour used. |
+| `redaction_mode` | `redact`, `highlight`, or `inverse`. |
 | `redaction_input_source` | Camera or file picker. |
 | `redaction_created_time_iso` | Creation time. |
 | `methodmesh_full_json` | Full audit JSON when `input_payload_mode='FULL'`. |
