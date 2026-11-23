@@ -29,11 +29,18 @@ object ImageRedactionFields {
     const val GRID_ROWS = "redaction_grid_rows"
     const val GRID_COLUMNS = "redaction_grid_columns"
     const val STYLE = "redaction_style"
+    const val MODE = "redaction_mode"
     const val SOURCE = "redaction_input_source"
     const val CREATED_TIME_ISO = "redaction_created_time_iso"
     const val ERROR = "image_redaction_error"
 
-    val outputs = listOf(STATUS, REDACTED_IMAGE_URI, REDACTED_IMAGE_NAME, REDACTED_IMAGE_SHA256, MASK_JSON, SELECTED_CELLS, GRID_ROWS, GRID_COLUMNS, STYLE, SOURCE, CREATED_TIME_ISO, ERROR)
+    val outputs = listOf(STATUS, REDACTED_IMAGE_URI, REDACTED_IMAGE_NAME, REDACTED_IMAGE_SHA256, MASK_JSON, SELECTED_CELLS, GRID_ROWS, GRID_COLUMNS, STYLE, MODE, SOURCE, CREATED_TIME_ISO, ERROR)
+}
+
+object ImageRedactionModes {
+    const val REDACT = "redact"
+    const val HIGHLIGHT = "highlight"
+    const val INVERSE = "inverse"
 }
 
 object As100ImageRedactionMethod : As100Method {

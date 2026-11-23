@@ -517,6 +517,7 @@ object OutputFormatter {
         "redaction_grid_rows",
         "redaction_grid_columns",
         "redaction_style",
+        "redaction_mode",
         "redaction_input_source",
         "redaction_created_time_iso",
         "image_redaction_error"

@@ -49,7 +49,7 @@ internal sealed interface RedactionMarks {
 /** One clipped drawing/hit-testing coordinate system for both photos and PDF pages. */
 @Composable
 internal fun RedactionViewport(bitmap: Bitmap, state: RedactionViewportState, description: String, marks: RedactionMarks,
-    modifier: Modifier = Modifier, enabled: Boolean = true, canRedact: Boolean = true) {
+    modifier: Modifier = Modifier, enabled: Boolean = true, canRedact: Boolean = true, imageMode: String = ImageRedactionModes.REDACT) {
     var viewport by remember { mutableStateOf(IntSize.Zero) }
     var start by remember { mutableStateOf<Offset?>(null) }
     var end by remember { mutableStateOf<Offset?>(null) }
@@ -139,7 +139,12 @@ internal fun RedactionViewport(bitmap: Bitmap, state: RedactionViewportState, de
                     for (row in 0 until marks.rows) for (column in 0 until marks.columns) {
                         val topLeft = Offset(current.originX + column * cellWidth, current.originY + row * cellHeight)
                         val cellSize = Size(cellWidth, cellHeight)
-                        if ("r${row + 1}c${column + 1}" in selected) drawRect(Color(0xDD000000), topLeft, cellSize)
+                        val isSelected = "r${row + 1}c${column + 1}" in selected
+                        when {
+                            imageMode == ImageRedactionModes.HIGHLIGHT && !isSelected -> drawRect(Color(0xA5000000), topLeft, cellSize)
+                            imageMode == ImageRedactionModes.INVERSE && !isSelected -> drawRect(Color(0xDD000000), topLeft, cellSize)
+                            imageMode == ImageRedactionModes.REDACT && isSelected -> drawRect(Color(0xDD000000), topLeft, cellSize)
+                        }
                         drawRect(Color.White, topLeft, cellSize, style = Stroke(1.5f))
                     }
                 }

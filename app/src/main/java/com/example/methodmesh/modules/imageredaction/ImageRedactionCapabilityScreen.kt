@@ -4,10 +4,8 @@ import android.Manifest
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import android.graphics.Canvas as AndroidCanvas
 import android.graphics.Color as AndroidColor
 import android.graphics.Matrix
-import android.graphics.Paint
 import android.media.ExifInterface
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -101,7 +99,8 @@ object ImageRedactionCapabilityScreen : CapabilityScreenSpec {
             "source",
             "grid_rows",
             "grid_columns",
-            "redaction_style"
+            "redaction_style",
+            "redaction_mode"
         ).any(context::settingIsRuntimeInput)
 
         fun load(uri: Uri, source: String) {
@@ -183,17 +182,9 @@ object ImageRedactionCapabilityScreen : CapabilityScreenSpec {
             val source = bitmap ?: return
             val rows = settings.getInt("grid_rows").coerceIn(1, 50)
             val cols = settings.getInt("grid_columns").coerceIn(1, 50)
-            val out = source.copy(Bitmap.Config.ARGB_8888, true)
-            val canvas = AndroidCanvas(out)
             val color = if (settings.getString("redaction_style") == "white") AndroidColor.WHITE else AndroidColor.BLACK
-            val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL; this.color = color }
-            val cw = out.width.toFloat() / cols
-            val ch = out.height.toFloat() / rows
-            selected.forEach { id ->
-                val r = id.substringAfter('r').substringBefore('c').toIntOrNull()?.minus(1) ?: return@forEach
-                val c = id.substringAfter('c').toIntOrNull()?.minus(1) ?: return@forEach
-                canvas.drawRect(c * cw, r * ch, (c + 1) * cw, (r + 1) * ch, fill)
-            }
+            val mode = settings.getString("redaction_mode").ifBlank { ImageRedactionModes.REDACT }
+            val out = renderImageRedaction(source, rows, cols, selected, mode, color)
             val finalJpegBytes = ByteArrayOutputStream().use { stream ->
                 out.compress(Bitmap.CompressFormat.JPEG, 95, stream)
                 stream.toByteArray()
@@ -214,6 +205,7 @@ object ImageRedactionCapabilityScreen : CapabilityScreenSpec {
                 ImageRedactionFields.GRID_ROWS to rows.toString(),
                 ImageRedactionFields.GRID_COLUMNS to cols.toString(),
                 ImageRedactionFields.STYLE to settings.getString("redaction_style"),
+                ImageRedactionFields.MODE to mode,
                 ImageRedactionFields.SOURCE to loadedPhotoSource,
                 ImageRedactionFields.CREATED_TIME_ISO to createdAt,
                 ImageRedactionFields.ERROR to ""
@@ -222,7 +214,7 @@ object ImageRedactionCapabilityScreen : CapabilityScreenSpec {
                 As100ImageRedactionMethod.request(capabilityId, context.request.invocationContext.asMap(capabilityId) + values),
                 values, context.request.invocationContext)
             hadResult = true
-            status = "Redacted image created. Original image is not returned."
+            status = "${modeLabel(mode)} image created. Original image is not returned."
         }
 
         CapabilityScreenScaffold(
@@ -290,6 +282,16 @@ object ImageRedactionCapabilityScreen : CapabilityScreenSpec {
                 OutlinedButton(onClick = { settings.setString("redaction_style", if (settings.getString("redaction_style") == "black") "white" else "black") }, modifier = Modifier.fillMaxWidth()) {
                     Text("Mask style: ${settings.getString("redaction_style")}")
                 }
+                if (!context.settingIsFixedInNativePreset("redaction_mode")) {
+                    OutlinedButton(onClick = {
+                        val next = when (settings.getString("redaction_mode")) {
+                            ImageRedactionModes.REDACT -> ImageRedactionModes.HIGHLIGHT
+                            ImageRedactionModes.HIGHLIGHT -> ImageRedactionModes.INVERSE
+                            else -> ImageRedactionModes.REDACT
+                        }
+                        settings.setString("redaction_mode", next)
+                    }, modifier = Modifier.fillMaxWidth()) { Text("Image mode: ${modeLabel(settings.getString("redaction_mode"))}") }
+                }
                 }
                 if (context.awaitingRuntimeInputs && runtimeSettingsVisible && bitmap == null &&
                     context.settingIsFixedInNativePreset("input_source") && !context.settingIsRuntimeInput("source")) {
@@ -303,15 +305,15 @@ object ImageRedactionCapabilityScreen : CapabilityScreenSpec {
                 val marks = RedactionMarks.Grid(settings.getInt("grid_rows").coerceIn(1, 50), settings.getInt("grid_columns").coerceIn(1, 50), selected) {
                     selectedValue = it.toList().sorted().joinToString("|")
                 }
-                RedactionViewport(image, viewport, "Image to redact", marks, Modifier.fillMaxWidth().height(600.dp))
+                RedactionViewport(image, viewport, "Image to redact", marks, Modifier.fillMaxWidth().height(600.dp), imageMode = settings.getString("redaction_mode"))
                 OutlinedButton(onClick = { expandedPhoto = true }, modifier = Modifier.fillMaxWidth()) { Text("Expand photo") }
                 if (expandedPhoto) Dialog(onDismissRequest = { expandedPhoto = false }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
                     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).statusBarsPadding().navigationBarsPadding().padding(12.dp)) {
-                        RedactionViewport(image, viewport, "Image to redact", marks, Modifier.fillMaxWidth().weight(1f))
+                        RedactionViewport(image, viewport, "Image to redact", marks, Modifier.fillMaxWidth().weight(1f), imageMode = settings.getString("redaction_mode"))
                         Button(onClick = { expandedPhoto = false }, modifier = Modifier.fillMaxWidth()) { Text("Close expanded photo") }
                     }
                 }
-                Button(onClick = ::finish, enabled = selected.isNotEmpty(), modifier = Modifier.fillMaxWidth()) { Text("Create redacted image") }
+                Button(onClick = ::finish, enabled = selected.isNotEmpty(), modifier = Modifier.fillMaxWidth()) { Text("Create ${modeLabel(settings.getString("redaction_mode"))} image") }
             }
             Spacer(Modifier.height(12.dp))
             IntentExampleDropdown(
@@ -323,6 +325,12 @@ object ImageRedactionCapabilityScreen : CapabilityScreenSpec {
             )
         }
     }
+}
+
+private fun modeLabel(mode: String): String = when (mode) {
+    ImageRedactionModes.HIGHLIGHT -> "highlighted"
+    ImageRedactionModes.INVERSE -> "inverse-redacted"
+    else -> "redacted"
 }
 
 private fun decodeOrientedBitmap(context: android.content.Context, uri: Uri): Bitmap? {

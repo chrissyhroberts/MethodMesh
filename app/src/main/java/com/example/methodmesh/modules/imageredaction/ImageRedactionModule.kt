@@ -23,7 +23,9 @@ object ImageRedactionModule : MethodMeshModule {
             MethodSetting.ChoiceSetting("input_source", "Input source", defaultValue = "camera", choices = listOf("camera", "file_picker")),
             MethodSetting.IntSetting("grid_rows", "Grid rows", defaultValue = 10, minimum = 1, maximum = 50),
             MethodSetting.IntSetting("grid_columns", "Grid columns", defaultValue = 10, minimum = 1, maximum = 50),
-            MethodSetting.ChoiceSetting("redaction_style", "Redaction style", defaultValue = "black", choices = listOf("black", "white"))
+            MethodSetting.ChoiceSetting("redaction_style", "Redaction style", defaultValue = "black", choices = listOf("black", "white")),
+            MethodSetting.ChoiceSetting("redaction_mode", "Image mode", defaultValue = ImageRedactionModes.REDACT,
+                choices = listOf(ImageRedactionModes.REDACT, ImageRedactionModes.HIGHLIGHT, ImageRedactionModes.INVERSE))
         ),
         As100PdfRedactionMethod.ID to listOf(
             MethodSetting.ChoiceSetting("document_source", "Document source", defaultValue = "file_picker",
