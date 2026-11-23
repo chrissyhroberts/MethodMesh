@@ -141,7 +141,7 @@ internal fun RedactionViewport(bitmap: Bitmap, state: RedactionViewportState, de
                         val cellSize = Size(cellWidth, cellHeight)
                         val isSelected = "r${row + 1}c${column + 1}" in selected
                         when {
-                            imageMode == ImageRedactionModes.HIGHLIGHT && !isSelected -> drawRect(Color(0xA5000000), topLeft, cellSize)
+                            imageMode == ImageRedactionModes.HIGHLIGHT && isSelected -> drawRect(Color(0xCCFFEB3B), topLeft, cellSize)
                             imageMode == ImageRedactionModes.INVERSE && !isSelected -> drawRect(Color(0xDD000000), topLeft, cellSize)
                             imageMode == ImageRedactionModes.REDACT && isSelected -> drawRect(Color(0xDD000000), topLeft, cellSize)
                         }
