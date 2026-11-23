@@ -33,6 +33,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -86,6 +87,8 @@ object ImageRedactionCapabilityScreen : CapabilityScreenSpec {
         var loadedPhotoSource by rememberSaveable { mutableStateOf("camera") }
         var bitmap by remember { mutableStateOf<Bitmap?>(null) }
         var selectedValue by rememberSaveable { mutableStateOf("") }
+        var gridRowsText by rememberSaveable { mutableStateOf(settings.getInt("grid_rows").toString()) }
+        var gridColumnsText by rememberSaveable { mutableStateOf(settings.getInt("grid_columns").toString()) }
         val selected = remember(selectedValue) { selectedValue.split('|').filter(String::isNotBlank).toSet() }
         var result by rememberRetainedExecutionResult("${context.action.canonicalId}:photo")
         var hadResult by rememberSaveable { mutableStateOf(false) }
@@ -257,10 +260,13 @@ object ImageRedactionCapabilityScreen : CapabilityScreenSpec {
                 Row(Modifier.fillMaxWidth()) {
                     if (!context.settingIsFixedInNativePreset("grid_rows")) {
                     OutlinedTextField(
-                        value = settings.getInt("grid_rows").toString(),
-                        onValueChange = { it.toIntOrNull()?.let { value -> settings.setInt("grid_rows", value.coerceIn(1, 50)); selectedValue = "" } },
+                        value = gridRowsText,
+                        onValueChange = { text ->
+                            gridRowsText = text
+                            text.toIntOrNull()?.let { value -> settings.setInt("grid_rows", value.coerceIn(1, 50)); selectedValue = "" }
+                        },
+                        modifier = Modifier.weight(1f).onFocusChanged { if (!it.isFocused && gridRowsText.toIntOrNull() == null) gridRowsText = settings.getInt("grid_rows").toString() },
                         label = { Text("Rows") },
-                        modifier = Modifier.weight(1f),
                         singleLine = true
                     )
                     }
@@ -269,10 +275,13 @@ object ImageRedactionCapabilityScreen : CapabilityScreenSpec {
                     }
                     if (!context.settingIsFixedInNativePreset("grid_columns")) {
                     OutlinedTextField(
-                        value = settings.getInt("grid_columns").toString(),
-                        onValueChange = { it.toIntOrNull()?.let { value -> settings.setInt("grid_columns", value.coerceIn(1, 50)); selectedValue = "" } },
+                        value = gridColumnsText,
+                        onValueChange = { text ->
+                            gridColumnsText = text
+                            text.toIntOrNull()?.let { value -> settings.setInt("grid_columns", value.coerceIn(1, 50)); selectedValue = "" }
+                        },
+                        modifier = Modifier.weight(1f).onFocusChanged { if (!it.isFocused && gridColumnsText.toIntOrNull() == null) gridColumnsText = settings.getInt("grid_columns").toString() },
                         label = { Text("Columns") },
-                        modifier = Modifier.weight(1f),
                         singleLine = true
                     )
                     }
