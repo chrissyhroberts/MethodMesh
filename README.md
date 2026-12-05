@@ -37,6 +37,18 @@ flowchart LR
 
 This is the top-level MethodMesh graph: RIL is the connecting language, not another separate application or form system.
 
+## Selected workflows
+
+The showcase deck includes useful product screenshots: one phone app can expose many capabilities, while specialist workflows can still return structured results to a form or protocol.
+
+| One MethodMesh home | Paper Bridge in the field |
+| --- | --- |
+| ![MethodMesh home screen](docs/assets/showcase/methodmesh-home.png) | ![Paper Bridge paper form and phone capture](docs/assets/showcase/paper-bridge.png) |
+
+The same pattern applies to privacy-sensitive media. The redaction capability lets an operator mark regions before the edited image is returned to the calling workflow.
+
+![MethodMesh image redaction workflow](docs/assets/showcase/image-redaction.png)
+
 ## What MethodMesh can do
 
 The repository currently includes capabilities for:
