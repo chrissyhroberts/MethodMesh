@@ -41,15 +41,19 @@ internal data class MulticounterEntity(
     val label: String,
     val value: Int,
     val elapsedMs: Long = 0L,
+    val durationIntervalsMs: List<Long> = emptyList(),
     val runningSinceRealtimeMs: Long? = null,
-    val pendingStartRealtimeMs: Long? = null
+    val pendingStartRealtimeMs: Long? = null,
+    val activeObservationSource: String? = null
 ) {
     fun toJson(): JSONObject = JSONObject().apply {
         put("label", label)
         put("value", value)
         put("elapsed_ms", elapsedMs)
+        put("duration_intervals_ms", JSONArray().apply { durationIntervalsMs.forEach { put(it) } })
         putNullable("running_since_realtime_ms", runningSinceRealtimeMs)
         putNullable("pending_start_realtime_ms", pendingStartRealtimeMs)
+        activeObservationSource?.let { put("active_observation_source", it) }
     }
 
     companion object {
@@ -57,8 +61,13 @@ internal data class MulticounterEntity(
             label = json.optString("label", "Counter"),
             value = json.optInt("value", 0),
             elapsedMs = json.optLong("elapsed_ms", 0L).coerceAtLeast(0L),
+            durationIntervalsMs = buildList {
+                val intervals = json.optJSONArray("duration_intervals_ms") ?: JSONArray()
+                for (i in 0 until intervals.length()) add(intervals.optLong(i, 0L).coerceAtLeast(0L))
+            },
             runningSinceRealtimeMs = json.nullableLong("running_since_realtime_ms"),
-            pendingStartRealtimeMs = json.nullableLong("pending_start_realtime_ms")
+            pendingStartRealtimeMs = json.nullableLong("pending_start_realtime_ms"),
+            activeObservationSource = json.nullableString("active_observation_source")
         )
     }
 }
@@ -73,6 +82,10 @@ internal data class MulticounterSessionState(
     val allowNegative: Boolean,
     val countdownMs: Long,
     val staggerMs: Long,
+    val durationMode: String,
+    val outputFormat: String = OUTPUT_HUMAN,
+    val experimentDurationMs: Long,
+    val experimentStartedAtRealtimeMs: Long? = null,
     val showTotal: Boolean,
     val showLeader: Boolean,
     val startedAtIso: String,
@@ -81,11 +94,18 @@ internal data class MulticounterSessionState(
     val events: List<MulticounterEvent> = emptyList(),
     val droppedEventCount: Int = 0
 ) {
-    val showsCounter: Boolean get() = mode == MODE_COUNT || mode == MODE_COUNT_AND_TIME
-    val showsTimer: Boolean get() = mode == MODE_TIME || mode == MODE_COUNT_AND_TIME
+    val showsCounter: Boolean get() = mode == MODE_COUNT || mode == MODE_COUNT_AND_TIME || mode == MODE_COUNT_AND_DURATION
+    val showsTimer: Boolean get() = mode == MODE_TIME || mode == MODE_COUNT_AND_TIME || mode == MODE_COUNT_AND_DURATION
     val hasActiveTimers: Boolean get() = showsTimer && entities.any {
         it.runningSinceRealtimeMs != null || it.pendingStartRealtimeMs != null
     }
+    val hasExperimentTimer: Boolean get() = experimentDurationMs > 0L
+    val experimentRunning: Boolean get() = hasExperimentTimer && experimentStartedAtRealtimeMs != null
+    fun isExperimentWaiting(nowRealtimeMs: Long): Boolean = hasExperimentTimer && !experimentRunning
+    fun experimentElapsedMs(nowRealtimeMs: Long): Long =
+        (nowRealtimeMs - (experimentStartedAtRealtimeMs ?: nowRealtimeMs)).coerceAtLeast(0L)
+    fun experimentRemainingMs(nowRealtimeMs: Long): Long = (experimentDurationMs - experimentElapsedMs(nowRealtimeMs)).coerceAtLeast(0L)
+    fun isExperimentLocked(nowRealtimeMs: Long): Boolean = experimentRunning && experimentRemainingMs(nowRealtimeMs) == 0L
 
     fun currentElapsedMs(entity: MulticounterEntity, nowRealtimeMs: Long): Long {
         val runningExtra = entity.runningSinceRealtimeMs
@@ -106,6 +126,29 @@ internal data class MulticounterSessionState(
     fun normalize(nowRealtimeMs: Long, wallTimeIso: String = Instant.now().toString()): MulticounterSessionState {
         if (!showsTimer) return this
         var state = this
+        if (experimentRunning && experimentElapsedMs(nowRealtimeMs) >= experimentDurationMs && hasActiveTimers) {
+            val observationEndRealtimeMs = experimentStartedAtRealtimeMs!! + experimentDurationMs
+            entities.indices.forEach { index ->
+                val entity = state.entities[index]
+                if (entity.runningSinceRealtimeMs != null) {
+                    val interval = max(0L, observationEndRealtimeMs - entity.runningSinceRealtimeMs)
+                    val elapsed = state.currentElapsedMs(entity, observationEndRealtimeMs)
+                    state = state.replaceEntity(index, entity.copy(
+                        elapsedMs = elapsed,
+                        durationIntervalsMs = if (mode == MODE_COUNT_AND_DURATION) entity.durationIntervalsMs + interval else entity.durationIntervalsMs,
+                        runningSinceRealtimeMs = null,
+                        pendingStartRealtimeMs = null,
+                        activeObservationSource = null
+                    ))
+                } else if (entity.pendingStartRealtimeMs != null) {
+                    state = state.replaceEntity(index, entity.copy(pendingStartRealtimeMs = null))
+                }
+            }
+            state = state.withEvent(
+                eventType = "experiment_expired", entityIndex = null, oldValue = "running", newValue = "paused",
+                nowRealtimeMs = nowRealtimeMs, wallTimeIso = wallTimeIso
+            )
+        }
         entities.indices.forEach { index ->
             var entity = state.entities[index]
             val pending = entity.pendingStartRealtimeMs
@@ -131,7 +174,8 @@ internal data class MulticounterSessionState(
                     entity = entity.copy(
                         elapsedMs = countdownMs,
                         runningSinceRealtimeMs = null,
-                        pendingStartRealtimeMs = null
+                        pendingStartRealtimeMs = null,
+                        activeObservationSource = null
                     )
                     state = state.replaceEntity(index, entity).withEvent(
                         eventType = "timer_expired",
@@ -154,6 +198,8 @@ internal data class MulticounterSessionState(
         wallTimeIso: String = Instant.now().toString()
     ): MulticounterSessionState {
         if (!showsCounter || entityIndex !in entities.indices || direction == 0) return this
+        if (isExperimentWaiting(nowRealtimeMs)) return this
+        if (isExperimentLocked(nowRealtimeMs)) return normalize(nowRealtimeMs, wallTimeIso)
         val entity = entities[entityIndex]
         val candidate = entity.value.toLong() + step.toLong() * direction.toLong()
         val bounded = candidate.coerceIn(Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong()).toInt()
@@ -168,6 +214,162 @@ internal data class MulticounterSessionState(
             wallTimeIso = wallTimeIso
         )
     }
+
+    /** A tap records one observation and always retains the press duration. */
+    fun recordObservationTap(
+        entityIndex: Int,
+        nowRealtimeMs: Long,
+        durationMs: Long = 1L,
+        wallTimeIso: String = Instant.now().toString()
+    ): MulticounterSessionState {
+        if (entityIndex !in entities.indices) return this
+        val state = normalize(nowRealtimeMs, wallTimeIso)
+        if (state.isExperimentWaiting(nowRealtimeMs)) return state
+        if (state.isExperimentLocked(nowRealtimeMs)) return state
+        val entity = state.entities[entityIndex]
+        if (entity.runningSinceRealtimeMs != null) return state
+        val next = entity.value + 1
+        val interval = durationMs.coerceAtLeast(1L)
+        return state.replaceEntity(
+            entityIndex,
+            entity.copy(value = next, elapsedMs = entity.elapsedMs + interval, durationIntervalsMs = entity.durationIntervalsMs + interval)
+        ).withEvent(
+            eventType = "observation_tapped",
+            entityIndex = entityIndex,
+            oldValue = entity.value.toString(),
+            newValue = interval.toString(),
+            nowRealtimeMs = nowRealtimeMs,
+            wallTimeIso = wallTimeIso
+        )
+    }
+
+    /** A long press starts one independently timed observation for an entity. */
+    fun beginObservation(
+        entityIndex: Int,
+        nowRealtimeMs: Long,
+        observationStartRealtimeMs: Long = nowRealtimeMs,
+        source: String = SOURCE_HOT,
+        wallTimeIso: String = Instant.now().toString()
+    ): MulticounterSessionState {
+        if (entityIndex !in entities.indices) return this
+        val state = normalize(nowRealtimeMs, wallTimeIso)
+        if (state.isExperimentWaiting(nowRealtimeMs)) return state
+        if (state.isExperimentLocked(nowRealtimeMs)) return state
+        val entity = state.entities[entityIndex]
+        if (entity.runningSinceRealtimeMs != null || entity.pendingStartRealtimeMs != null) return state
+        val next = entity.value + 1
+        return state.replaceEntity(
+            entityIndex,
+            entity.copy(value = next, runningSinceRealtimeMs = observationStartRealtimeMs.coerceAtMost(nowRealtimeMs), activeObservationSource = source)
+        ).withEvent(
+            eventType = "observation_started",
+            entityIndex = entityIndex,
+            oldValue = entity.value.toString(),
+            newValue = next.toString(),
+            nowRealtimeMs = nowRealtimeMs,
+            wallTimeIso = wallTimeIso
+        )
+    }
+
+    /** Releases a long press, closing the interval and retaining its duration. */
+    fun endObservation(
+        entityIndex: Int,
+        nowRealtimeMs: Long,
+        wallTimeIso: String = Instant.now().toString()
+    ): MulticounterSessionState {
+        if (entityIndex !in entities.indices) return this
+        val state = normalize(nowRealtimeMs, wallTimeIso)
+        if (state.isExperimentWaiting(nowRealtimeMs)) return state
+        val entity = state.entities[entityIndex]
+        val started = entity.runningSinceRealtimeMs ?: return state
+        val interval = max(0L, nowRealtimeMs - started)
+        val elapsed = state.currentElapsedMs(entity, nowRealtimeMs)
+        return state.replaceEntity(
+            entityIndex,
+            entity.copy(
+                elapsedMs = elapsed,
+                durationIntervalsMs = entity.durationIntervalsMs + interval,
+                runningSinceRealtimeMs = null,
+                activeObservationSource = null
+            )
+        ).withEvent(
+            eventType = "observation_stopped",
+            entityIndex = entityIndex,
+            oldValue = "running",
+            newValue = interval.toString(),
+            nowRealtimeMs = nowRealtimeMs,
+            wallTimeIso = wallTimeIso
+        )
+    }
+
+    fun togglePersistentObservation(
+        entityIndex: Int,
+        nowRealtimeMs: Long,
+        wallTimeIso: String = Instant.now().toString()
+    ): MulticounterSessionState {
+        if (entityIndex !in entities.indices) return this
+        val state = normalize(nowRealtimeMs, wallTimeIso)
+        if (state.isExperimentWaiting(nowRealtimeMs)) return state
+        if (state.isExperimentLocked(nowRealtimeMs)) return state
+        val entity = state.entities[entityIndex]
+        return when {
+            entity.runningSinceRealtimeMs == null -> state.beginObservation(
+                entityIndex = entityIndex,
+                nowRealtimeMs = nowRealtimeMs,
+                observationStartRealtimeMs = nowRealtimeMs,
+                source = SOURCE_PERSISTENT,
+                wallTimeIso = wallTimeIso
+            )
+            entity.activeObservationSource == SOURCE_PERSISTENT -> state.endObservation(entityIndex, nowRealtimeMs, wallTimeIso)
+            else -> state
+        }
+    }
+
+    fun startAllPersistentObservations(
+        nowRealtimeMs: Long,
+        wallTimeIso: String = Instant.now().toString()
+    ): MulticounterSessionState {
+        var state = normalize(nowRealtimeMs, wallTimeIso)
+        if (state.isExperimentWaiting(nowRealtimeMs) || state.isExperimentLocked(nowRealtimeMs)) return state
+        state.entities.indices.forEach { index ->
+            val entity = state.entities[index]
+            if (entity.runningSinceRealtimeMs == null) {
+                val next = entity.value + 1
+                state = state.replaceEntity(
+                    index,
+                    entity.copy(
+                        value = next,
+                        runningSinceRealtimeMs = nowRealtimeMs,
+                        activeObservationSource = SOURCE_PERSISTENT
+                    )
+                ).withEvent(
+                    eventType = "persistent_observation_started",
+                    entityIndex = index,
+                    oldValue = entity.value.toString(),
+                    newValue = next.toString(),
+                    nowRealtimeMs = nowRealtimeMs,
+                    wallTimeIso = wallTimeIso
+                )
+            }
+        }
+        return state
+    }
+
+    fun startExperiment(
+        nowRealtimeMs: Long,
+        wallTimeIso: String = Instant.now().toString()
+    ): MulticounterSessionState {
+        if (!hasExperimentTimer || experimentRunning || isExperimentLocked(nowRealtimeMs)) return this
+        return copy(experimentStartedAtRealtimeMs = nowRealtimeMs).withEvent(
+            eventType = "experiment_started",
+            entityIndex = null,
+            oldValue = "waiting",
+            newValue = "running",
+            nowRealtimeMs = nowRealtimeMs,
+            wallTimeIso = wallTimeIso
+        )
+    }
+
 
     fun toggleTimer(
         entityIndex: Int,
@@ -192,9 +394,15 @@ internal data class MulticounterSessionState(
 
         val runningSince = entity.runningSinceRealtimeMs
         if (runningSince != null) {
+            val interval = max(0L, nowRealtimeMs - runningSince)
             val elapsed = state.currentElapsedMs(entity, nowRealtimeMs)
                 .let { if (timerMode == TIMER_COUNTDOWN) it.coerceAtMost(countdownMs) else it }
-            entity = entity.copy(elapsedMs = elapsed, runningSinceRealtimeMs = null)
+            entity = entity.copy(
+                elapsedMs = elapsed,
+                durationIntervalsMs = if (mode == MODE_COUNT_AND_DURATION) entity.durationIntervalsMs + interval else entity.durationIntervalsMs,
+                runningSinceRealtimeMs = null,
+                activeObservationSource = null
+            )
             return state.replaceEntity(entityIndex, entity).withEvent(
                 eventType = "timer_paused",
                 entityIndex = entityIndex,
@@ -207,7 +415,11 @@ internal data class MulticounterSessionState(
 
         val restartExpiredCountdown = timerMode == TIMER_COUNTDOWN && entity.elapsedMs >= countdownMs
         if (restartExpiredCountdown) entity = entity.copy(elapsedMs = 0L)
-        entity = entity.copy(runningSinceRealtimeMs = nowRealtimeMs)
+        entity = entity.copy(
+            value = if (mode == MODE_COUNT_AND_DURATION) entity.value + 1 else entity.value,
+            runningSinceRealtimeMs = nowRealtimeMs,
+            activeObservationSource = null
+        )
         return state.replaceEntity(entityIndex, entity).withEvent(
             eventType = if (restartExpiredCountdown) "timer_restarted" else "timer_started",
             entityIndex = entityIndex,
@@ -229,6 +441,9 @@ internal data class MulticounterSessionState(
             if (entity.runningSinceRealtimeMs != null || entity.pendingStartRealtimeMs != null) return@forEach
             if (timerMode == TIMER_COUNTDOWN && entity.elapsedMs >= countdownMs) {
                 entity = entity.copy(elapsedMs = 0L)
+            }
+            if (mode == MODE_COUNT_AND_DURATION) {
+                entity = entity.copy(value = entity.value + 1)
             }
             val scheduled = nowRealtimeMs + index * staggerMs
             entity = if (scheduled <= nowRealtimeMs) {
@@ -258,11 +473,16 @@ internal data class MulticounterSessionState(
             val entity = state.entities[index]
             when {
                 entity.runningSinceRealtimeMs != null -> {
+                    val interval = max(0L, nowRealtimeMs - entity.runningSinceRealtimeMs)
                     val elapsed = state.currentElapsedMs(entity, nowRealtimeMs)
                         .let { if (timerMode == TIMER_COUNTDOWN) it.coerceAtMost(countdownMs) else it }
                     state = state.replaceEntity(
                         index,
-                        entity.copy(elapsedMs = elapsed, runningSinceRealtimeMs = null, pendingStartRealtimeMs = null)
+                        entity.copy(
+                            elapsedMs = elapsed,
+                            durationIntervalsMs = if (mode == MODE_COUNT_AND_DURATION) entity.durationIntervalsMs + interval else entity.durationIntervalsMs,
+                            runningSinceRealtimeMs = null, pendingStartRealtimeMs = null, activeObservationSource = null
+                        )
                     ).withEvent(
                         eventType = "timer_paused",
                         entityIndex = index,
@@ -298,7 +518,7 @@ internal data class MulticounterSessionState(
             if (entity.elapsedMs != 0L || entity.runningSinceRealtimeMs != null || entity.pendingStartRealtimeMs != null) {
                 state = state.replaceEntity(
                     index,
-                    entity.copy(elapsedMs = 0L, runningSinceRealtimeMs = null, pendingStartRealtimeMs = null)
+                    entity.copy(elapsedMs = 0L, durationIntervalsMs = emptyList(), runningSinceRealtimeMs = null, pendingStartRealtimeMs = null, activeObservationSource = null)
                 ).withEvent(
                     eventType = "timer_reset",
                     entityIndex = index,
@@ -352,6 +572,7 @@ internal data class MulticounterSessionState(
             when (mode) {
                 MODE_TIME -> "${entity.label} ${formatDuration(normalized.displayTimerMs(entity, nowRealtimeMs), timerPrecision)}"
                 MODE_COUNT_AND_TIME -> "${entity.label} ${entity.value} · ${formatDuration(normalized.displayTimerMs(entity, nowRealtimeMs), timerPrecision)}"
+                MODE_COUNT_AND_DURATION -> "${entity.label} ${entity.value} · ${durationText(normalized, entity, nowRealtimeMs)}"
                 else -> "${entity.label} ${entity.value}"
             }
         }.toMutableList()
@@ -377,6 +598,8 @@ internal data class MulticounterSessionState(
                     put("value", entity.value)
                     put("timer_text", if (showsTimer) formatDuration(normalized.displayTimerMs(entity, nowRealtimeMs), timerPrecision) else "")
                     put("elapsed_ms", normalized.currentElapsedMs(entity, nowRealtimeMs))
+                    put("duration_intervals_ms", JSONArray().apply { entity.durationIntervalsMs.forEach { put(it) } })
+                    put("total_duration_ms", normalized.currentElapsedMs(entity, nowRealtimeMs))
                     if (timerMode == TIMER_COUNTDOWN) put("remaining_ms", normalized.displayTimerMs(entity, nowRealtimeMs))
                     put("running", entity.runningSinceRealtimeMs != null)
                     put("scheduled", entity.pendingStartRealtimeMs != null)
@@ -402,6 +625,11 @@ internal data class MulticounterSessionState(
             put("allow_negative", normalized.allowNegative)
             put("countdown_ms", normalized.countdownMs)
             put("stagger_ms", normalized.staggerMs)
+            put("duration_mode", normalized.durationMode)
+            put("output_format", normalized.outputFormat)
+            put("experiment_duration_ms", normalized.experimentDurationMs)
+            putNullable("experiment_started_at_realtime_ms", normalized.experimentStartedAtRealtimeMs)
+            put("experiment_remaining_ms", normalized.experimentRemainingMs(nowRealtimeMs))
             put("show_total", normalized.showTotal)
             put("show_leader", normalized.showLeader)
             put("entities", JSONArray(normalized.entitiesJson(nowRealtimeMs)))
@@ -409,6 +637,19 @@ internal data class MulticounterSessionState(
             put("retained_event_count", normalized.events.size)
             put("dropped_event_count", normalized.droppedEventCount)
             put("event_log_truncated", normalized.droppedEventCount > 0)
+        }.toString()
+    }
+
+    fun exportJson(nowRealtimeMs: Long, finishedTimeIso: String): String {
+        val normalized = normalize(nowRealtimeMs, finishedTimeIso)
+        return JSONObject().apply {
+            put("schema", "methodmesh.multicounter.export.v1")
+            put("method_id", As100MulticounterMethod.ID)
+            put("status", "succeeded")
+            put("finished_time_iso", finishedTimeIso)
+            put("result", normalized.resultText(nowRealtimeMs))
+            put("entities", JSONArray(normalized.entitiesJson(nowRealtimeMs)))
+            put("audit", JSONObject(normalized.auditJson(nowRealtimeMs, finishedTimeIso)))
         }.toString()
     }
 
@@ -422,6 +663,10 @@ internal data class MulticounterSessionState(
         put("allow_negative", allowNegative)
         put("countdown_ms", countdownMs)
         put("stagger_ms", staggerMs)
+        put("duration_mode", durationMode)
+        put("output_format", outputFormat)
+        put("experiment_duration_ms", experimentDurationMs)
+        putNullable("experiment_started_at_realtime_ms", experimentStartedAtRealtimeMs)
         put("show_total", showTotal)
         put("show_leader", showLeader)
         put("started_at_iso", startedAtIso)
@@ -464,14 +709,25 @@ internal data class MulticounterSessionState(
         const val MODE_COUNT = "count"
         const val MODE_TIME = "time"
         const val MODE_COUNT_AND_TIME = "count_and_time"
+        const val MODE_COUNT_AND_DURATION = "count_and_duration"
+        const val DURATION_INDIVIDUAL = "individual"
+        const val DURATION_TOTAL = "total"
+        const val DURATION_BOTH = "both"
         const val TIMER_STOPWATCH = "stopwatch"
         const val TIMER_COUNTDOWN = "countdown"
         const val PRECISION_SECONDS = "seconds"
         const val PRECISION_TENTHS = "tenths"
+        const val SOURCE_HOT = "hot"
+        const val SOURCE_PERSISTENT = "persistent"
+        const val CONTROL_HOTSWITCH = "hotswitch"
+        const val CONTROL_TOGGLE = "toggle"
+        const val CONTROL_BOTH = "both"
+        const val OUTPUT_HUMAN = "human"
+        const val OUTPUT_JSON = "json"
         private const val MAX_EVENTS = 5000
 
         fun create(settings: Map<String, String>, nowRealtimeMs: Long, startedTimeIso: String): MulticounterSessionState {
-            val mode = settings.value("mode").orEmpty().takeIf { it in setOf(MODE_COUNT, MODE_TIME, MODE_COUNT_AND_TIME) } ?: MODE_COUNT
+            val mode = settings.value("mode").orEmpty().takeIf { it in setOf(MODE_COUNT, MODE_TIME, MODE_COUNT_AND_TIME, MODE_COUNT_AND_DURATION) } ?: MODE_COUNT
             val timerMode = settings.value("timer_mode").orEmpty().takeIf { it in setOf(TIMER_STOPWATCH, TIMER_COUNTDOWN) } ?: TIMER_STOPWATCH
             val timerPrecision = settings.value("timer_precision").orEmpty().takeIf { it in setOf(PRECISION_SECONDS, PRECISION_TENTHS) } ?: PRECISION_TENTHS
             val entityCount = settings.value("entity_count")?.toIntOrNull()?.coerceIn(1, 24) ?: 2
@@ -482,6 +738,9 @@ internal data class MulticounterSessionState(
             val step = settings.value("step")?.toIntOrNull()?.coerceIn(1, 1_000_000) ?: 1
             val countdownMs = (settings.value("countdown_seconds")?.toLongOrNull()?.coerceIn(1L, 604_800L) ?: 60L) * 1000L
             val staggerMs = (settings.value("stagger_seconds")?.toLongOrNull()?.coerceIn(0L, 3_600L) ?: 0L) * 1000L
+            val durationMode = settings.value("duration_mode").orEmpty().takeIf { it in setOf(DURATION_INDIVIDUAL, DURATION_TOTAL, DURATION_BOTH) } ?: DURATION_BOTH
+            val outputFormat = settings.value("output_format").orEmpty().takeIf { it in setOf(OUTPUT_HUMAN, OUTPUT_JSON) } ?: OUTPUT_HUMAN
+            val experimentDurationMs = (settings.value("experiment_duration_seconds")?.toLongOrNull()?.coerceIn(0L, 604_800L) ?: 0L) * 1000L
             val showTotal = settings.value("show_total")?.toBooleanStrictOrNull() ?: false
             val showLeader = settings.value("show_leader")?.toBooleanStrictOrNull() ?: false
             val base = MulticounterSessionState(
@@ -493,6 +752,10 @@ internal data class MulticounterSessionState(
                 allowNegative = allowNegative,
                 countdownMs = countdownMs,
                 staggerMs = staggerMs,
+                durationMode = durationMode,
+                outputFormat = outputFormat,
+                experimentDurationMs = experimentDurationMs,
+                experimentStartedAtRealtimeMs = null,
                 showTotal = showTotal,
                 showLeader = showLeader,
                 startedAtIso = startedTimeIso,
@@ -523,6 +786,10 @@ internal data class MulticounterSessionState(
                 allowNegative = json.optBoolean("allow_negative", false),
                 countdownMs = json.optLong("countdown_ms", 60_000L).coerceAtLeast(1L),
                 staggerMs = json.optLong("stagger_ms", 0L).coerceAtLeast(0L),
+                durationMode = json.optString("duration_mode", DURATION_BOTH),
+                outputFormat = json.optString("output_format", OUTPUT_HUMAN),
+                experimentDurationMs = json.optLong("experiment_duration_ms", 0L).coerceAtLeast(0L),
+                experimentStartedAtRealtimeMs = json.nullableLong("experiment_started_at_realtime_ms"),
                 showTotal = json.optBoolean("show_total", false),
                 showLeader = json.optBoolean("show_leader", false),
                 startedAtIso = json.optString("started_at_iso", Instant.now().toString()),
@@ -549,6 +816,14 @@ internal data class MulticounterSessionState(
                 "%02d:%02d".format(minutes, seconds)
             }
             return if (precision == PRECISION_TENTHS) "$base.${(clamped % 1000L) / 100L}" else base
+        }
+
+        private fun durationText(state: MulticounterSessionState, entity: MulticounterEntity, now: Long): String {
+            val total = formatDuration(state.currentElapsedMs(entity, now), state.timerPrecision)
+            if (state.durationMode == DURATION_TOTAL) return total
+            val values = entity.durationIntervalsMs.map { formatDuration(it, state.timerPrecision) }
+            return if (state.durationMode == DURATION_INDIVIDUAL) values.joinToString(", ").ifBlank { "—" }
+            else "$total [${values.joinToString(", ").ifBlank { "—" }}]"
         }
 
         private fun parseNames(text: String, count: Int): List<String> {

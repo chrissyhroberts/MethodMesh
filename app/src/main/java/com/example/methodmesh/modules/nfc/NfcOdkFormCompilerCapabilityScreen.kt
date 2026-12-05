@@ -4,7 +4,6 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -24,7 +23,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import com.example.methodmesh.core.timeassurance.ClockAssuranceRuntime
-import com.example.methodmesh.modules.trustedtimestamp.TrustedTimestampClockAnchor
+import com.example.methodmesh.core.timeassurance.TrustedTimestampClockAnchor
 import com.example.methodmesh.platform.timestamp.TimestampSource
 import com.example.methodmesh.platform.timestamp.TrustedTimestampAuthorities
 import com.example.methodmesh.platform.timestamp.TrustedTimestampEngine
@@ -153,20 +152,24 @@ object NfcOdkFormCompilerCapabilityScreen : CapabilityScreenSpec {
         }
 
         CapabilityScreenScaffold(title, capabilityId, context, context.stepNumber > 1, result, result?.let { OutputFormatter.fields(it, false) }.orEmpty(), onBack, { result = null; status = "Choose the source form again." }, { result?.let(onConfirmed) }, onCancel) {
-            Button(onClick = { picker.launch(arrayOf("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "application/vnd.ms-excel")) }, modifier = Modifier.fillMaxWidth()) { Text(if (source == null) "Choose ODK XLSX" else "Choose another XLSX") }
-            Spacer(Modifier.height(12.dp))
-            Text("NFC operation", style = MaterialTheme.typography.labelLarge)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                NfcOdkFormCompiler.Mode.values().forEach { candidate ->
-                    OutlinedButton(onClick = { mode = candidate }, modifier = Modifier.weight(1f)) { Text(if (mode == candidate) "✓ ${candidate.name.lowercase()}" else candidate.name.lowercase()) }
+            NfcSectionCard("Choose a form", "Select an ordinary ODK XLSX to map to the current NFC contract.") {
+                Button(onClick = { picker.launch(arrayOf("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "application/vnd.ms-excel")) }, modifier = Modifier.fillMaxWidth()) { Text(if (source == null) "Choose ODK XLSX" else "Choose another XLSX") }
+                Spacer(Modifier.height(12.dp))
+                Text("NFC operation", style = MaterialTheme.typography.labelLarge)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    NfcOdkFormCompiler.Mode.values().forEach { candidate ->
+                        OutlinedButton(onClick = { mode = candidate }, modifier = Modifier.weight(1f)) { Text(if (mode == candidate) "✓ ${candidate.name.lowercase()}" else candidate.name.lowercase()) }
+                    }
                 }
             }
             Spacer(Modifier.height(12.dp))
-            Text("Contract $contractVersion is selected. The compiler delivers one ZIP containing the mapped XLSX, compatibility statement, and RFC 3161 TSA proof. Optional JSON sidecars remain separate.", style = MaterialTheme.typography.bodySmall)
+            NfcSectionCard("Delivery", "Contract $contractVersion") {
+                Text("The compiler delivers one ZIP containing the mapped XLSX, compatibility statement, and RFC 3161 TSA proof. Optional JSON sidecars remain separate.", style = MaterialTheme.typography.bodySmall)
+            }
             Spacer(Modifier.height(12.dp))
             Button(onClick = { compile() }, enabled = source != null && !running, modifier = Modifier.fillMaxWidth()) { Text(if (running) "Compiling and timestamping…" else "Compile NFC-compatible form") }
             Spacer(Modifier.height(12.dp))
-            Text(status, style = MaterialTheme.typography.bodyMedium)
+            NfcStatusCard(status)
         }
     }
 }

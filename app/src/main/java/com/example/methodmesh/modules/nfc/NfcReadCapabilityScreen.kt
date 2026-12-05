@@ -99,7 +99,7 @@ object NfcReadCapabilityScreen : CapabilityScreenSpec {
             onCancel = onCancel
         ) {
             if (execution == null) {
-                Text(status)
+                if (active) NfcScanPrompt("Ready to scan", "Hold the NFC tag near the back of the phone.") else NfcStatusCard(status)
                 Spacer(Modifier.height(10.dp))
                 if (!active) {
                     Button(onClick = { startCapture() }, modifier = Modifier.fillMaxWidth()) {

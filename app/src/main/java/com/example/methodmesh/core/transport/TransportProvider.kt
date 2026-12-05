@@ -8,6 +8,10 @@ interface MethodMeshTransportProvider {
     val capabilities: TransportCapabilities get() = TransportCapabilities()
     val status: StateFlow<TransportStatus>
 
+    /** Optional user-facing enable switch for providers that own a persistent service. */
+    fun isEnabled(): Boolean = status.value.available
+    fun setEnabled(enabled: Boolean) { }
+
     /** Providers with their own durable/secure queue may opt out of the generic plaintext journal. */
     val ownsDurability: Boolean get() = false
 

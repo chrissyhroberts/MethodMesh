@@ -30,7 +30,7 @@
       </instance>
       <bind nodeset="/data/intro" readonly="true()" type="string"/>
       <bind nodeset="/data/run_image_redact/native_interaction" readonly="true()" type="string"/>
-      <bind nodeset="/data/run_image_redact/redacted_image_uri" readonly="true()" type="string"/>
+      <bind nodeset="/data/run_image_redact/redacted_image_uri" readonly="true()" type="binary"/>
       <bind nodeset="/data/run_image_redact/methodmesh_full_json" readonly="true()" type="string"/>
       <bind nodeset="/data/run_image_redact/methodmesh_execution_id" readonly="true()" type="string"/>
       <bind nodeset="/data/run_image_redact/methodmesh_status" readonly="true()" type="string"/>
@@ -58,10 +58,10 @@
         <label>Complete the capability in MethodMesh, then Commit to return.</label>
         <hint>No undocumented ODK inputs have been invented for this showcase.</hint>
       </input>
-      <input appearance="hidden-answer" ref="/data/run_image_redact/redacted_image_uri">
+      <upload appearance="hidden-answer" mediatype="image/*" ref="/data/run_image_redact/redacted_image_uri">
         <label>Redacted image</label>
-        <hint>Main returned attachment URI. Configure this ODK field to receive the returned image/file value if your form runner supports binary return handling.</hint>
-      </input>
+        <hint>Returned by MethodMesh as an image attachment.</hint>
+      </upload>
       <input appearance="hidden-answer" ref="/data/run_image_redact/methodmesh_full_json">
         <label>Redaction metadata JSON</label>
         <hint>Shared MethodMesh FULL execution envelope. Retained for complete execution/audit capture; capability-specific return fields are projected separately.</hint>

@@ -1,10 +1,8 @@
 package com.example.methodmesh.modules.nfc
 
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -14,7 +12,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.methodmesh.core.methodmesh.ExecutionResult
@@ -79,15 +76,14 @@ private fun ProtocolNfcTrackingContent(
         onConfirm = { result?.let(onConfirmed) },
         onCancel = onCancel
     ) {
-        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(description, style = MaterialTheme.typography.bodyMedium)
-            Spacer(Modifier.height(12.dp))
-            Text("Protocol: ${supplied[ProtocolNfcTrackingFields.PROTOCOL_ID].orEmpty().ifBlank { "not supplied" }}")
-            Text("Step: ${supplied[ProtocolNfcTrackingFields.STEP_ID].orEmpty().ifBlank { "not supplied" }}")
-            Spacer(Modifier.height(12.dp))
-            if (active) CircularProgressIndicator()
+        NfcSectionCard("Protocol action", description) {
+            Text("Protocol", style = MaterialTheme.typography.labelLarge)
+            Text(supplied[ProtocolNfcTrackingFields.PROTOCOL_ID].orEmpty().ifBlank { "Not supplied" })
             Spacer(Modifier.height(8.dp))
-            Text(status)
+            Text("Step", style = MaterialTheme.typography.labelLarge)
+            Text(supplied[ProtocolNfcTrackingFields.STEP_ID].orEmpty().ifBlank { "Not supplied" })
+            Spacer(Modifier.height(16.dp))
+            if (active) NfcScanPrompt("Ready to scan", "Hold the participant card near the back of the phone.") else NfcStatusCard(status)
         }
     }
 }

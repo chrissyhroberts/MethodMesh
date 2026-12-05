@@ -3,12 +3,10 @@ package com.example.methodmesh.modules.nfc
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -22,7 +20,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.methodmesh.core.methodmesh.ExecutionResult
@@ -157,9 +154,7 @@ private fun ProtocolNfcAdministrationContent(
         onConfirm = { result?.let(onConfirmed) },
         onCancel = onCancel
     ) {
-        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(mode.description, style = MaterialTheme.typography.bodyMedium)
-            Spacer(Modifier.height(10.dp))
+        NfcSectionCard(mode.title, mode.description) {
             mode.fields.forEach { (key, label) ->
                 if (mode == ProtocolAdminMode.Provision && key == "flag_definitions_builder") {
                     OutlinedButton(onClick = { definitionPicker.launch(arrayOf("application/json", "text/*")) }, modifier = Modifier.fillMaxWidth()) {
@@ -175,10 +170,10 @@ private fun ProtocolNfcAdministrationContent(
                 )
                 Spacer(Modifier.height(6.dp))
             }
-            if (active) CircularProgressIndicator()
+            if (active) NfcScanPrompt("Ready to update", "Hold the NFC card near the back of the phone.")
             else Button(onClick = ::start, modifier = Modifier.fillMaxWidth()) { Text("Tap NFC card") }
             Spacer(Modifier.height(8.dp))
-            Text(status, style = MaterialTheme.typography.bodyMedium)
+            NfcStatusCard(status)
         }
     }
 }

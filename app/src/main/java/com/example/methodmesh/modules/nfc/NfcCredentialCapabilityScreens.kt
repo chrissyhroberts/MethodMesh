@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -333,83 +334,47 @@ object NfcCredentialProvisioningCapabilityScreen : CapabilityScreenSpec {
         ) {
             when (stage) {
                 CredentialProvisioningStage.Setup -> {
-                    OutlinedTextField(
-                        value = subjectId,
-                        onValueChange = { subjectId = it },
-                        label = { Text("Staff member name") },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    OutlinedTextField(
-                        value = credentialId,
-                        onValueChange = { credentialId = it },
-                        label = { Text("Credential ID") },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    OutlinedTextField(
-                        value = validUntilDate,
-                        onValueChange = { validUntilDate = it },
-                        label = { Text("Valid until (YYYY-MM-DD)") },
-                        supportingText = { Text("Inclusive date; the credential expires after this UTC day.") },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    Row(Modifier.fillMaxWidth()) {
-                        listOf(4, 6).forEach { length ->
-                            OutlinedButton(
-                                onClick = { pinLength = length },
-                                modifier = Modifier.weight(1f)
-                            ) { Text(if (pinLength == length) "✓ $length-digit PIN" else "$length-digit PIN") }
-                        }
+                    NfcSectionCard("Credential details", "Set the identity and expiry before touching the card.") {
+                        OutlinedTextField(value = subjectId, onValueChange = { subjectId = it }, label = { Text("Credential subject ID") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                        Spacer(Modifier.height(10.dp))
+                        OutlinedTextField(value = credentialId, onValueChange = { credentialId = it }, label = { Text("Credential ID") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                        Spacer(Modifier.height(10.dp))
+                        OutlinedTextField(value = validUntilDate, onValueChange = { validUntilDate = it }, label = { Text("Valid until (YYYY-MM-DD)") }, supportingText = { Text("Inclusive date; valid through the end of this UTC day.") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                     }
                     Spacer(Modifier.height(12.dp))
-                    Text("Existing card content", style = MaterialTheme.typography.labelLarge)
-                    Spacer(Modifier.height(4.dp))
-                    OutlinedButton(
-                        onClick = { overwritePolicyExpanded = true },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(overwritePolicy.label, modifier = Modifier.weight(1f), textAlign = TextAlign.Start)
-                        Text("▼")
-                    }
-                    DropdownMenu(
-                        expanded = overwritePolicyExpanded,
-                        onDismissRequest = { overwritePolicyExpanded = false },
-                        modifier = Modifier.fillMaxWidth(0.9f)
-                    ) {
-                        listOf(NfcOverwritePolicy.EmptyOnly, NfcOverwritePolicy.Replace).forEach { policy ->
-                            DropdownMenuItem(
-                                text = { Text(policy.label) },
-                                onClick = { overwritePolicy = policy; overwritePolicyExpanded = false }
-                            )
+                    NfcSectionCard("Security options", "The PIN is entered inside MethodMesh and is never returned to ODK.") {
+                        Text("PIN length", style = MaterialTheme.typography.labelLarge)
+                        Spacer(Modifier.height(6.dp))
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            listOf(4, 6).forEach { length ->
+                                OutlinedButton(onClick = { pinLength = length }, modifier = Modifier.weight(1f)) { Text(if (pinLength == length) "✓ $length digits" else "$length digits") }
+                            }
                         }
+                        Spacer(Modifier.height(12.dp))
+                        Text("Existing card content", style = MaterialTheme.typography.labelLarge)
+                        Spacer(Modifier.height(6.dp))
+                        OutlinedButton(onClick = { overwritePolicyExpanded = true }, modifier = Modifier.fillMaxWidth()) {
+                            Text(overwritePolicy.label, modifier = Modifier.weight(1f), textAlign = TextAlign.Start)
+                            Text("▼")
+                        }
+                        DropdownMenu(expanded = overwritePolicyExpanded, onDismissRequest = { overwritePolicyExpanded = false }, modifier = Modifier.fillMaxWidth(0.9f)) {
+                            listOf(NfcOverwritePolicy.EmptyOnly, NfcOverwritePolicy.Replace).forEach { policy ->
+                                DropdownMenuItem(text = { Text(policy.label) }, onClick = { overwritePolicy = policy; overwritePolicyExpanded = false })
+                            }
+                        }
+                        Spacer(Modifier.height(4.dp))
+                        Text(if (overwritePolicy == NfcOverwritePolicy.EmptyOnly) "Safe default: stop if the card already contains NDEF data." else "Existing NDEF content will be replaced.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        if (overwritePolicy == NfcOverwritePolicy.EmptyOnly) {
-                            "Safe default: provisioning stops if the card already contains NDEF data."
-                        } else {
-                            "Existing NDEF content will be replaced."
-                        },
-                        style = MaterialTheme.typography.labelSmall
-                    )
                     Spacer(Modifier.height(16.dp))
                     Button(onClick = { startFirstScan() }, modifier = Modifier.fillMaxWidth()) {
                         Text("Start provisioning")
                     }
                 }
-                CredentialProvisioningStage.ScanCard -> ProvisioningStep(
-                    number = 1,
-                    title = "Prepare the card",
-                    instruction = "Tap the NFC card and hold it still."
-                )
+                CredentialProvisioningStage.ScanCard -> { ProvisioningStep(1, "Prepare the card", "Tap the NFC card and hold it still."); NfcScanPrompt("Ready to inspect the card", "Hold the card near the back of the phone.") }
                 CredentialProvisioningStage.EnterPin -> {
                     ProvisioningStep(2, "Create a PIN", "Choose a $pinLength-digit PIN for this credential.")
                     PinField(pin, {}, "Create PIN", pinLength)
+                    Spacer(Modifier.height(18.dp))
                     PinPad(pin, { pin = it }, pinLength)
                     Spacer(Modifier.height(12.dp))
                     Button(
@@ -420,24 +385,23 @@ object NfcCredentialProvisioningCapabilityScreen : CapabilityScreenSpec {
                 CredentialProvisioningStage.ConfirmPin -> {
                     ProvisioningStep(3, "Confirm the PIN", "Enter the same PIN again.")
                     PinField(confirmPin, {}, "Confirm PIN", pinLength)
+                    Spacer(Modifier.height(18.dp))
                     PinPad(confirmPin, { confirmPin = it }, pinLength)
                     Spacer(Modifier.height(12.dp))
                     Button(onClick = { beginPreparedWrite() }, modifier = Modifier.fillMaxWidth()) {
                         Text("Confirm PIN")
                     }
                 }
-                CredentialProvisioningStage.Write -> ProvisioningStep(
-                    number = 4,
-                    title = "Write the credential",
-                    instruction = "Tap the same card and keep it against the phone until the write completes."
-                )
-                CredentialProvisioningStage.Verify -> ProvisioningStep(
-                    number = 5,
-                    title = "Verify the card",
-                    instruction = "Tap the same card again to confirm the credential was stored correctly."
-                )
+                CredentialProvisioningStage.Write -> {
+                    ProvisioningStep(4, "Write the credential", "Tap the same card and keep it against the phone until the write completes.")
+                    NfcScanPrompt("Ready to write", "Hold the same card near the back of the phone.")
+                }
+                CredentialProvisioningStage.Verify -> {
+                    ProvisioningStep(5, "Verify the card", "Tap the same card again to confirm the credential was stored correctly.")
+                    NfcScanPrompt("Confirm the credential", "Hold the same card near the back of the phone.")
+                }
                 CredentialProvisioningStage.Result -> {
-                    Text(status, style = MaterialTheme.typography.bodyLarge)
+                    NfcStatusCard(status)
                     if (result == null) {
                         Spacer(Modifier.height(12.dp))
                         Button(onClick = { startFirstScan() }, modifier = Modifier.fillMaxWidth()) {
@@ -572,6 +536,12 @@ object NfcCredentialVerificationCapabilityScreen : CapabilityScreenSpec {
             }
         }
 
+        LaunchedEffect(pin, expectedPinLength, tagSignal, result, attempts) {
+            if (tagSignal != null && result == null && pin.length == expectedPinLength && attempts < 5) {
+                verifyPin()
+            }
+        }
+
         LaunchedEffect(context.startsImmediately) {
             if (context.startsImmediately) startScan()
         }
@@ -625,10 +595,15 @@ object NfcCredentialVerificationCapabilityScreen : CapabilityScreenSpec {
                     Text("Scan credential")
                 }
             }
+            if (active && tagSignal == null && result == null) {
+                NfcScanPrompt("Ready to scan", "Hold the credential card near the back of the phone.")
+            }
             if (tagSignal != null && result == null) {
                 PinField(pin, { pin = it }, "Enter PIN", expectedPinLength, autoFocus = true)
-                PinPad(pin, { pin = it }, expectedPinLength)
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(18.dp))
+                Spacer(Modifier.height(76.dp))
+                PinPad(pin, { pin = it }, expectedPinLength, showClear = false)
+                Spacer(Modifier.height(10.dp))
                 Text(
                     if (attempts == 0) {
                         "5 attempts available before the card must be scanned again."
@@ -637,17 +612,11 @@ object NfcCredentialVerificationCapabilityScreen : CapabilityScreenSpec {
                     },
                     style = MaterialTheme.typography.labelSmall
                 )
-                Spacer(Modifier.height(8.dp))
-                Button(
-                    onClick = { verifyPin() },
-                    enabled = attempts < 5,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text("Verify credential")
-                }
             }
             Spacer(Modifier.height(12.dp))
-            Text(status, style = MaterialTheme.typography.bodyMedium)
+            if (!(active && tagSignal == null && result == null)) {
+                Text(status, style = MaterialTheme.typography.bodyMedium)
+            }
             Spacer(Modifier.height(16.dp))
             IntentExampleDropdown(
                 capabilityId = capabilityId,
@@ -699,31 +668,39 @@ private fun PinField(
 }
 
 @Composable
-private fun PinPad(value: String, onValueChange: (String) -> Unit, pinLength: Int) {
+private fun PinPad(
+    value: String,
+    onValueChange: (String) -> Unit,
+    pinLength: Int,
+    showClear: Boolean = true
+) {
     val keys = listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "⌫")
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         keys.chunked(3).forEach { row ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 row.forEach { key ->
                     if (key.isBlank()) {
                         Spacer(Modifier.weight(1f))
                     } else {
-                        OutlinedButton(
+                        FilledTonalButton(
                             onClick = {
                                 onValueChange(
                                     if (key == "⌫") value.dropLast(1)
                                     else digitsOnly(value + key, pinLength)
                                 )
                             },
-                            modifier = Modifier.weight(1f).height(48.dp),
-                            enabled = key == "⌫" || value.length < pinLength
+                            modifier = Modifier.weight(1f).height(60.dp),
+                            enabled = key == "⌫" || value.length < pinLength,
+                            shape = RoundedCornerShape(10.dp)
                         ) { Text(key, style = MaterialTheme.typography.titleMedium) }
                     }
                 }
             }
         }
-        OutlinedButton(onClick = { onValueChange("") }, modifier = Modifier.fillMaxWidth()) {
-            Text("Clear")
+        if (showClear) {
+            OutlinedButton(onClick = { onValueChange("") }, modifier = Modifier.fillMaxWidth()) {
+                Text("Clear")
+            }
         }
     }
 }

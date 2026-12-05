@@ -295,7 +295,7 @@ object NfcWriteCapabilityScreen : CapabilityScreenSpec {
             }
 
             Spacer(Modifier.height(12.dp))
-            Text(status)
+            NfcStatusCard(status)
             if (!context.startsImmediately && writtenMessageHash.isNotBlank()) {
                 NfcWriteHashSummary(writtenMessageHash)
             }

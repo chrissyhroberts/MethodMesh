@@ -51,7 +51,6 @@ import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import com.example.methodmesh.platform.timestamp.TimestampSource
 import com.example.methodmesh.platform.timestamp.TrustedTimestampAuthorities
 import com.example.methodmesh.platform.timestamp.TrustedTimestampEngine
-import com.example.methodmesh.platform.timestamp.proofZipName
 import com.example.methodmesh.platform.timestamp.toHex
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -362,16 +361,18 @@ private fun handleScanResult(
     complete: (Map<String, String>, Boolean) -> Unit
 ) {
     val scanId = System.currentTimeMillis().toString()
+    val pdfFilename = "$scanId.pdf"
     val copiedPageUris = result.pages.orEmpty().mapIndexedNotNull { index, page ->
         copyUriToCache(context, page.imageUri, "methodmesh-document-$scanId-page-${index + 1}.jpg")
     }
-    val scannerPdfUri = result.pdf?.uri?.let { copyUriToCache(context, it, "methodmesh-document-$scanId-scanner.pdf") }.orEmpty()
+    val scannerPdfUri = result.pdf?.uri?.let { copyUriToCache(context, it, pdfFilename) }.orEmpty()
     val baseValues = linkedMapOf(
         DocumentScannerFields.STATUS to "succeeded",
         DocumentScannerFields.PAGE_COUNT to copiedPageUris.size.toString(),
         DocumentScannerFields.PAGE_IMAGE_URIS_JSON to JSONArray(copiedPageUris).toString(),
         DocumentScannerFields.SCANNER_PDF_URI to scannerPdfUri,
         DocumentScannerFields.SEARCHABLE_PDF_URI to "",
+        DocumentScannerFields.PDF_FILENAME to pdfFilename,
         DocumentScannerFields.OCR_TEXT to "",
         DocumentScannerFields.OCR_TEXT_FILE_URI to "",
         DocumentScannerFields.OCR_PAGE_COUNT to "0",
@@ -505,7 +506,7 @@ private fun createTextFile(context: Context, text: String, scanId: String): Stri
 }.getOrNull()
 
 private fun createSearchablePdf(context: Context, imageUris: List<String>, pageTexts: List<String>, scanId: String): String? = runCatching {
-    val file = File(context.cacheDir, "methodmesh-document-$scanId-searchable.pdf")
+    val file = File(context.cacheDir, "$scanId.pdf")
     val pdf = PdfDocument()
     imageUris.forEachIndexed { index, imageUri ->
         val bitmap = context.contentResolver.openInputStream(Uri.parse(imageUri))?.use { BitmapFactory.decodeStream(it) } ?: return@forEachIndexed
@@ -591,8 +592,9 @@ private fun timestampPdf(context: Context, values: Map<String, String>): Map<Str
         Uri.parse(pdfUri)
     )
     val authority = TrustedTimestampAuthorities.FREETSA
+    val pdfFilename = values[DocumentScannerFields.PDF_FILENAME].orEmpty().ifBlank { "document-scan.pdf" }
     val source = TimestampSource(
-        displayName = "document-scan.pdf",
+        displayName = pdfFilename,
         sizeBytes = sizeBytes,
         sha256 = digest.toHex()
     )
@@ -609,7 +611,7 @@ private fun timestampPdf(context: Context, values: Map<String, String>): Map<Str
         timeoutMs = 10_000
     )
     val proofBytes = TrustedTimestampEngine.createProofZip(source, evidence)
-    val filename = proofZipName(source.displayName)
+    val filename = source.displayName.substringBeforeLast('.', source.displayName) + ".proof.zip"
     val cacheFile = File(context.cacheDir, filename)
     cacheFile.outputStream().use { it.write(proofBytes) }
     val proofUri = FileProvider.getUriForFile(
@@ -648,6 +650,7 @@ private fun failureValues(pageLimitText: String, scannerMode: String, allowGalle
     DocumentScannerFields.PAGE_IMAGE_URIS_JSON to "[]",
     DocumentScannerFields.SCANNER_PDF_URI to "",
     DocumentScannerFields.SEARCHABLE_PDF_URI to "",
+    DocumentScannerFields.PDF_FILENAME to "",
     DocumentScannerFields.OCR_TEXT to "",
     DocumentScannerFields.OCR_TEXT_FILE_URI to "",
     DocumentScannerFields.OCR_PAGE_COUNT to "0",

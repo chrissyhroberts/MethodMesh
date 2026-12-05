@@ -27,6 +27,7 @@ object MulticounterFields {
     const val RESULT = "counter_result"
     const val ENTITIES_JSON = "counter_entities_json"
     const val AUDIT_JSON = "counter_audit_json"
+    const val EXPORT_JSON = "counter_export_json"
     const val FINISHED_TIME_ISO = "counter_finished_time_iso"
     const val ERROR = "counter_error"
 
@@ -35,6 +36,7 @@ object MulticounterFields {
         RESULT,
         ENTITIES_JSON,
         AUDIT_JSON,
+        EXPORT_JSON,
         FINISHED_TIME_ISO,
         ERROR
     )
@@ -101,11 +103,13 @@ object As100MulticounterMethod : As100Method {
         finishedTimeIso: String
     ): Map<String, String> = runCatching {
         val normalized = state.normalize(nowRealtimeMs, finishedTimeIso)
+        val exportJson = normalized.exportJson(nowRealtimeMs, finishedTimeIso)
         linkedMapOf(
             MulticounterFields.STATUS to "succeeded",
-            MulticounterFields.RESULT to normalized.resultText(nowRealtimeMs),
+            MulticounterFields.RESULT to if (normalized.outputFormat == MulticounterSessionState.OUTPUT_JSON) exportJson else normalized.resultText(nowRealtimeMs),
             MulticounterFields.ENTITIES_JSON to normalized.entitiesJson(nowRealtimeMs),
             MulticounterFields.AUDIT_JSON to normalized.auditJson(nowRealtimeMs, finishedTimeIso),
+            MulticounterFields.EXPORT_JSON to exportJson,
             MulticounterFields.FINISHED_TIME_ISO to finishedTimeIso,
             MulticounterFields.ERROR to ""
         )
@@ -166,6 +170,7 @@ object As100MulticounterMethod : As100Method {
         MulticounterFields.RESULT to "",
         MulticounterFields.ENTITIES_JSON to "[]",
         MulticounterFields.AUDIT_JSON to "{}",
+        MulticounterFields.EXPORT_JSON to "{}",
         MulticounterFields.FINISHED_TIME_ISO to finishedTimeIso,
         MulticounterFields.ERROR to message
     )

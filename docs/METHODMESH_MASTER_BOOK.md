@@ -5985,6 +5985,65 @@ An RFC 3161 result MUST NOT become a shared clock anchor merely because its CMS 
 
 The current Trusted Timestamp module may refresh Clock Assurance only when its configured trust evaluation returns `trusted_registry_match`. The acquisition is bracketed by monotonic snapshots so network/certificate-fetch latency expands uncertainty instead of being mistaken for exact local time.
 
+### Shared timestamping service for capability outputs
+
+MethodMesh provides one shared core timestamping service for capabilities that
+need portable RFC 3161 evidence for an output. A capability supplies the exact
+SHA-256 digest, byte count and a human-readable subject name for the bytes it
+has produced. It does not upload the source bytes merely to obtain a timestamp.
+The service performs the timestamp request, validates the response through the
+configured authority trust path, creates the portable proof bundle, and may
+publish the validated evidence to Clock Assurance.
+
+The conceptual API is:
+
+```kotlin
+TrustedTimestampService.timestamp(
+    TrustedTimestampService.Request(
+        source = TimestampSubject(
+            displayName = outputName,
+            sizeBytes = outputSize,
+            sha256 = outputSha256
+        ),
+        sha256 = outputDigest,
+        authorityUrl = configuredAuthority,
+        publishClockAnchor = true
+    )
+)
+```
+
+The returned value contains the validated RFC 3161 evidence, a proof bundle,
+and the independent Clock Assurance publication outcome. `publishClockAnchor`
+only controls the shared time-evidence update; it does not change whether the
+portable timestamp proof is valid. A timestamp proves that the exact digest
+was presented to and accepted by the configured timestamp authority. It does
+not attest who produced the bytes, whether a domain-specific claim is true,
+or whether a workflow should accept the result.
+
+Capabilities MUST timestamp the final committed bytes and preserve the exact
+digest alongside their result. They MUST NOT independently implement TSA
+requesting, certificate trust checks, or local-clock promotion. Attestation,
+NFC credential verification, and other domain policies remain separate layers
+that may reference timestamp evidence without being conflated with it.
+
+External callers MAY request this shared operation with `timestamp=true` in the
+ODK/Android invocation. `timestamp=false` (or omission) is the default and
+means `timestamping.status = "not_requested"`. A capability or workflow may
+also expose `timestamp=required` when failure to obtain a trusted timestamp
+must fail the operation rather than return an un-timestamped result. Native
+screens should expose the same choice as an explicit timestamp toggle or
+policy control; the default remains off unless the capability contract says
+otherwise.
+
+When timestamping succeeds, the proof bundle is a real returned file
+attachment, delivered through the normal Android content-URI/ClipData grant
+transport. The `content://` value is only the transport handle; it must not be
+stored in an ODK text question or presented as the proof itself. The FULL JSON
+sidecar records the timestamping policy, status, subject digest, authority,
+timestamp time, token digest, proof filename and any failure reason. A failed
+or offline `preferred` request returns an explicit unavailable/failed status
+and preserves the original result; a `required` request may fail the result.
+
 Attestation timestamp evidence is not automatically a Clock Assurance anchor. Any attestation or future source that wishes to publish a clock anchor must pass the same shared externally-validated-anchor contract rather than relying on a weaker module-local timestamp check.
 
 # 20. Documentation rules

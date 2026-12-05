@@ -137,7 +137,37 @@ object OutputFormatter {
         envelope["execution_provenance"] = executionProvenanceMap(result)
         envelope["execution_timing"] = executionTimingMap(result)
         envelope["time_assurance"] = timeAssuranceMap(result.timeAssurance)
+        envelope["timestamping"] = timestampingMap(result, baseFields)
         return envelope
+    }
+
+    /** Universal record of this execution's timestamping decision. */
+    private fun timestampingMap(result: ExecutionResult, fields: Map<String, Any?>): Map<String, Any?> {
+        fun field(vararg keys: String): String? = keys.asSequence()
+            .mapNotNull { key -> fields[key]?.toString()?.trim()?.takeIf(String::isNotBlank) }
+            .firstOrNull()
+        fun context(vararg keys: String): String? = keys.asSequence()
+            .mapNotNull { key -> result.request.context[key]?.trim()?.takeIf(String::isNotBlank) }
+            .firstOrNull()
+
+        val policy = field("trusted_timestamp_policy")
+            ?: context("trusted_timestamp_policy", "input_trusted_timestamp")
+            ?: "not_requested"
+        val status = field("trusted_timestamp_status") ?: when (policy.lowercase()) {
+            "disabled", "off", "none", "not_requested" -> "not_requested"
+            else -> "not_recorded"
+        }
+        return linkedMapOf(
+            "schema_version" to 1,
+            "policy" to policy,
+            "status" to status,
+            "subject_sha256" to field("trusted_timestamp_sha256", "trusted_timestamp_subject_sha256"),
+            "time_iso" to field("trusted_timestamp_time_iso"),
+            "authority" to field("trusted_timestamp_authority"),
+            "token_sha256" to field("trusted_timestamp_token_sha256"),
+            "proof_filename" to field("trusted_timestamp_proof_filename"),
+            "error" to field("trusted_timestamp_error")
+        )
     }
 
     /**
@@ -470,11 +500,19 @@ object OutputFormatter {
         "document_scan_page_image_uris_json",
         "document_scan_pdf_uri",
         "document_scan_ocr_text_file_uri",
+        "document_scan_pdf_filename",
         "document_scan_ocr_page_count",
         "document_scan_mode",
         "document_scan_gallery_import_allowed",
         "document_scan_page_limit",
         "document_scan_time_iso",
+        "document_scan_timestamp_status",
+        "document_scan_timestamp_proof_uri",
+        "document_scan_timestamp_proof_filename",
+        "document_scan_timestamp_authority",
+        "document_scan_timestamp_time_iso",
+        "document_scan_timestamp_sha256",
+        "document_scan_timestamp_error",
         "document_scan_error"
     )
 

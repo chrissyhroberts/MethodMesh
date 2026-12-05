@@ -47,6 +47,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import com.example.methodmesh.core.methodmesh.ExecutionResult
+import com.example.methodmesh.core.timeassurance.TrustedTimestampService
+import com.example.methodmesh.core.timeassurance.TimestampSubject
 import com.example.methodmesh.transport.OutputExportRepository
 import com.example.methodmesh.transport.OutputFormatter
 import com.example.methodmesh.transport.ResultShare
@@ -399,33 +401,20 @@ object TrustedTimestampCapabilityScreen : CapabilityScreenSpec {
                             TrustedTimestampAuthorities.FREETSA.endpoint
                         }
 
-                        val anchorWindowStart =
-                            com.example.methodmesh.core.timeassurance.ClockAssuranceRuntime.monotonicSnapshot()
-                        val (request, responseDer) = TrustedTimestampEngine.requestTimestamp(
-                            digest = sourceBundle.digest,
-                            authorityUrl = endpoint,
-                            timeoutMs = timeout
+                        val timestamped = TrustedTimestampService.timestamp(
+                            TrustedTimestampService.Request(
+                                source = TimestampSubject(
+                                    displayName = source.displayName,
+                                    sizeBytes = source.sizeBytes,
+                                    sha256 = source.sha256
+                                ),
+                                sha256 = sourceBundle.digest,
+                                authorityUrl = endpoint,
+                                timeoutMs = timeout
+                            )
                         )
-
-                        val evidence = TrustedTimestampEngine.parseAndValidate(
-                            request = request,
-                            responseDer = responseDer,
-                            digest = sourceBundle.digest,
-                            authorityUrl = endpoint,
-                            timeoutMs = timeout
-                        )
-                        val anchorWindowEnd =
-                            com.example.methodmesh.core.timeassurance.ClockAssuranceRuntime.monotonicSnapshot()
-                        TrustedTimestampClockAnchor.publishIfTrusted(
-                            evidence = evidence,
-                            acquisitionStarted = anchorWindowStart,
-                            acquisitionCompleted = anchorWindowEnd
-                        )
-
-                        val proofBytes = TrustedTimestampEngine.createProofZip(
-                            source = source,
-                            evidence = evidence
-                        )
+                        val evidence = timestamped.evidence
+                        val proofBytes = timestamped.proofBytes
 
                         val fileName = proofZipName(source.displayName)
                         val cacheFile = File(androidContext.cacheDir, fileName)

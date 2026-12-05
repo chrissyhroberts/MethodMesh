@@ -23,7 +23,7 @@ It does provide a minimal overlap where that is intrinsically useful: a score is
 
 ## Native workflow
 
-1. Choose `count`, `time` or `count_and_time`.
+1. Choose the observation board (`count_and_duration`) for tap counts and press-and-hold durations.
 2. Set entity count and optional names, for example `Alice|Bob|Charlie`.
 3. Configure count behaviour and/or timer behaviour.
 4. Start the session.
@@ -63,7 +63,7 @@ All settings are declared through `MethodSetting`.
 
 | Input | Type | Meaning |
 |---|---|---|
-| `input_mode` | choice | `count`, `time`, `count_and_time` |
+| `input_mode` | choice | `count`, `time`, `count_and_time`, `count_and_duration` |
 | `input_entity_count` | integer | 1–24 entities |
 | `input_entity_names` | free text | pipe/newline/semicolon-separated labels |
 | `input_counter_start` | integer | starting value for each entity |
@@ -75,8 +75,30 @@ All settings are declared through `MethodSetting`.
 | `input_countdown_seconds` | integer | countdown length, 1 second to 7 days |
 | `input_stagger_seconds` | integer | Start-all delay between successive entities; 0 = simultaneous |
 | `input_timer_precision` | choice | `seconds` or `tenths` |
+| `input_duration_mode` | choice | `individual`, `total` or `both` completed durations for `count_and_duration` |
+| `input_experiment_duration_seconds` | integer | optional overall experiment limit; 0 means no limit |
+| `input_control_mode` | choice | `hotswitch`, `toggle`, or `both`; controls which action surface is shown |
+| `input_output_format` | choice | `human` summary or `json` combined machine-readable result |
 
 `entity_names` is genuine free text; fixed enumerations use `ChoiceSetting`/`BooleanSetting` rather than text boxes.
+
+## Observation board
+
+The observation board uses one large pad per entity:
+
+- a short tap adds one count;
+- every tap records its measured press duration, even when it is very short;
+- holding the hot switch starts an observation and adds one count;
+- releasing the hot switch stops it, appends the individual duration, and adds it to the total;
+- the left ON/OFF control can leave the same observation running until it is clicked off;
+- the left persistent timer and right hot switch are mutually exclusive for an entity;
+- entities can be held independently at the same time.
+
+The action surface uses a compact two-column, non-scrolling grid so up to eight entities remain visible and actionable on one screen. The grid shows the count, total duration, and number of recorded events; the full individual-duration list remains in the returned structured result.
+
+In Toggle or Both control styles, **ALL ON** starts every idle entity at the same monotonic timestamp. Each entity can then be stopped independently; active hotswitch observations are not interrupted or converted by ALL ON.
+
+If `input_experiment_duration_seconds` is greater than zero, the board displays the remaining experiment time in large digits and waits for the evaluator to press **Start experiment**. Entity controls stay disabled until that press. At zero it closes any active observations and locks all entity pads so no further counts or durations can be entered. The session can still be finished to return the captured result.
 
 ## Presets
 
@@ -122,6 +144,7 @@ The included `example_odk_Multicounter.xlsx` demonstrates an interactive three-e
 - `counter_result` — main human-readable result;
 - `counter_entities_json` — structured final entity state;
 - `counter_audit_json` — capability event/configuration audit;
+- `counter_export_json` — combined machine-readable export containing result, entities and audit;
 - `methodmesh_full_json` — shared MethodMesh FULL envelope.
 
 ## Outputs
@@ -131,11 +154,12 @@ The included `example_odk_Multicounter.xlsx` demonstrates an interactive three-e
 | `counter_result` | **core/beef** multiline result used for native copy/share |
 | `counter_entities_json` | structured final state for external callers |
 | `counter_audit_json` | configuration + event log + session timing |
+| `counter_export_json` | combined JSON export for machine-readable consumers |
 | `counter_finished_time_iso` | completion time |
 | `counter_status` | succeeded/failed |
 | `counter_error` | failure detail |
 
-`counter_result` is deliberately the only ordinary CORE field. Fields ending in `_json`, status/error and completion time remain off the default native result surface under the current `OutputFormatter` projection rules.
+`counter_result` remains the ordinary CORE field. With `input_output_format='json'`, that field itself contains the combined JSON export for native copy/share. `counter_export_json` is always returned separately for ODK/API callers, while the entity and audit JSON fields remain available individually.
 
 ## Timer semantics
 

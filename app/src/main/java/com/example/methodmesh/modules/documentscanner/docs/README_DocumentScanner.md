@@ -49,6 +49,7 @@ Core return:
 - `document_scan_searchable_pdf_uri`
 - `document_scan_ocr_text`
 - `document_scan_pdf_uri` when searchable PDF output is disabled or unavailable
+- `document_scan_pdf_filename` — the filename used by the returned PDF, for example `<scan-id>.pdf`
 
 Audit/full JSON return additionally includes:
 

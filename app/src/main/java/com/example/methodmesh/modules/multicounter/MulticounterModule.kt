@@ -8,7 +8,7 @@ import com.example.methodmesh.settings.MethodSetting
 object MulticounterModule : MethodMeshModule {
     override val moduleId = "multicounter"
     override val displayName = "Multi-counter"
-    override val summary = "Track several named counts or scores with optional independent and staggered timers in one compact board."
+    override val summary = "Observe several named entities with tap counts and press-and-hold durations in one board."
     override val iconKey = "tool"
 
     override fun as100Methods() = listOf(As100MulticounterMethod)
@@ -26,8 +26,8 @@ object MulticounterModule : MethodMeshModule {
             MethodSetting.ChoiceSetting(
                 id = "mode",
                 label = "Board mode",
-                defaultValue = "count",
-                choices = listOf("count", "time", "count_and_time"),
+                defaultValue = "count_and_duration",
+                choices = listOf("count", "time", "count_and_time", "count_and_duration"),
                 group = "Session"
             ),
             MethodSetting.IntSetting(
@@ -110,6 +110,40 @@ object MulticounterModule : MethodMeshModule {
                 label = "Timer precision",
                 defaultValue = "tenths",
                 choices = listOf("seconds", "tenths"),
+                group = "Timer"
+            ),
+            MethodSetting.ChoiceSetting(
+                id = "duration_mode",
+                label = "Duration result",
+                description = "For count + duration: show each completed interval, the total, or both.",
+                defaultValue = "both",
+                choices = listOf("individual", "total", "both"),
+                group = "Timer"
+            ),
+            MethodSetting.ChoiceSetting(
+                id = "control_mode",
+                label = "Observation controls",
+                description = "Choose persistent toggles, tap/hold hotswitches, or both.",
+                defaultValue = "hotswitch",
+                choices = listOf("hotswitch", "toggle", "both"),
+                group = "Session"
+            ),
+            MethodSetting.ChoiceSetting(
+                id = "output_format",
+                label = "Result format",
+                description = "Use the readable summary or make counter_result a combined JSON export.",
+                defaultValue = "human",
+                choices = listOf("human", "json"),
+                group = "Output"
+            ),
+            MethodSetting.IntSetting(
+                id = "experiment_duration_seconds",
+                label = "Experiment limit",
+                description = "Optional overall experiment timer. Zero means no limit.",
+                defaultValue = 0,
+                minimum = 0,
+                maximum = 604_800,
+                unit = "s",
                 group = "Timer"
             )
         )

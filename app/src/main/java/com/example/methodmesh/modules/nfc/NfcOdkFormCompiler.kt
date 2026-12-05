@@ -1,6 +1,6 @@
 package com.example.methodmesh.modules.nfc
 
-import com.example.methodmesh.modules.attestation.As100CreateAttestationMethod
+import com.example.methodmesh.core.methodmesh.AttestationContract
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.time.Instant
@@ -455,7 +455,7 @@ object NfcOdkFormCompiler {
         } else {
             "input_verification_method=\${mm_attestation_verification_method}"
         }
-        val intent = "com.example.methodmesh.EXECUTE_METHOD(method_id='attestation.create',caller='odk',study_id=\${mm_study_id},form_id=\${mm_form_id},form_version=\${mm_form_version},form_instance_id=\${mm_workflow_instance_id},operator_id=\${mm_auth_credential_subject_id},input_study_id=\${mm_study_id},input_attestation_method_version='${As100CreateAttestationMethod.VERSION}',input_attestation_schema_version='${As100CreateAttestationMethod.SCHEMA_VERSION}',input_event_type='odk_form_commitment',input_event_payload_hash=\${mm_event_payload_hash},input_commitment_recipe=\${mm_commitment_recipe},$verification,input_trusted_timestamp=\${mm_timestamp_policy},input_payload_mode='FULL',return_mode='flat',methodmesh_return_namespace='mm_att')"
+        val intent = "com.example.methodmesh.EXECUTE_METHOD(method_id='${AttestationContract.METHOD_ID}',caller='odk',study_id=\${mm_study_id},form_id=\${mm_form_id},form_version=\${mm_form_version},form_instance_id=\${mm_workflow_instance_id},operator_id=\${mm_auth_credential_subject_id},input_study_id=\${mm_study_id},input_attestation_method_version='${AttestationContract.METHOD_VERSION}',input_attestation_schema_version='${AttestationContract.SCHEMA_VERSION}',input_event_type='odk_form_commitment',input_event_payload_hash=\${mm_event_payload_hash},input_commitment_recipe=\${mm_commitment_recipe},$verification,input_trusted_timestamp=\${mm_timestamp_policy},input_payload_mode='FULL',return_mode='flat',methodmesh_return_namespace='mm_att')"
         appendSurveyRow(
             root, row++, "begin group", groupName, "Signed form attestation", "", header, intent,
             appearance = "field-list",

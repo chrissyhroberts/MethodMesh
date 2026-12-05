@@ -30,6 +30,7 @@ class MethodMeshTransportRuntime internal constructor(
         require(existing == null || existing === provider) { "Transport ID is already registered" }
         if (started) reconcile(provider)
     }
+    fun provider(transportId: String): MethodMeshTransportProvider? = providers[transportId]
     fun unregisterProvider(transportId: String) { providers.remove(transportId)?.let(::reconcile) }
     fun bind(endpoint: TransportEndpoint, transportId: String) {
         bindings[endpoint.asKey()] = transportId

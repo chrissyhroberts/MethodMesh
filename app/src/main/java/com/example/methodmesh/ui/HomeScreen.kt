@@ -81,6 +81,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.example.methodmesh.calibration.CalibrationScreen
+import com.example.methodmesh.BuildConfig
 import com.example.methodmesh.core.scheduling.SchedulerCenterCard
 import com.example.methodmesh.core.scheduling.SchedulerDispatchActivity
 import com.example.methodmesh.core.scheduling.SchedulerEditorHost
@@ -135,7 +136,7 @@ import com.example.methodmesh.ui.components.VersionAndMaturityBadges
 import com.example.methodmesh.ui.timeassurance.HomeTimeRecencyChip
 import com.example.methodmesh.ui.timeassurance.TimeAssuranceWorkbenchPanel
 import com.example.methodmesh.ui.sensors.SensorDashboard
-import com.example.methodmesh.modules.espmesh.EspMeshTransportProvider
+import com.example.methodmesh.core.transport.MethodMeshTransportRuntime
 import com.example.methodmesh.ui.odk.OdkTemplateCatalog
 import com.example.methodmesh.ui.odk.OdkTemplateDescriptor
 import com.example.methodmesh.ui.odk.OdkTemplateLibrary
@@ -482,6 +483,12 @@ private fun MinimalDashboardHeader() {
             style = MaterialTheme.typography.titleSmall,
             color = MaterialTheme.colorScheme.primary,
             fontWeight = FontWeight.SemiBold
+        )
+        Text(
+            "Version ${BuildConfig.VERSION_NAME} · build ${BuildConfig.VERSION_CODE}",
+            modifier = Modifier.padding(top = 6.dp),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }
@@ -3590,8 +3597,9 @@ private fun RuntimeStateCard(expandedByDefault: Boolean = false) {
 @Composable
 private fun DeviceServicesCard(expandedByDefault: Boolean = false) {
     val appContext = LocalContext.current.applicationContext
-    val meshProvider = remember { EspMeshTransportProvider.get(appContext) }
-    val meshSnapshot by meshProvider.snapshot.collectAsState()
+    val meshProvider = remember { MethodMeshTransportRuntime.get(appContext).provider("espmesh.gateway") }
+    val meshStatus = meshProvider?.status?.collectAsState()?.value
+    val meshEnabled = meshProvider?.isEnabled() == true
     var displayExpanded by rememberSaveable { mutableStateOf(false) }
     var odkCentralExpanded by rememberSaveable { mutableStateOf(false) }
     var koboExpanded by rememberSaveable { mutableStateOf(false) }
@@ -3620,15 +3628,15 @@ private fun DeviceServicesCard(expandedByDefault: Boolean = false) {
             Column(Modifier.weight(1f)) {
                 Text("ESP mesh communications", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
                 Text(
-                    if (meshSnapshot.enabled) "Mesh transport and Talk/Listen controls are enabled; a foreground notification may be visible while the service runs."
+                    if (meshEnabled) "Mesh transport and Talk/Listen controls are enabled; ${meshStatus?.detail ?: "a foreground notification may be visible while the service runs."}"
                     else "Mesh transport is disabled; no mesh service, notification, or Talk/Listen control will run.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
             Switch(
-                checked = meshSnapshot.enabled,
-                onCheckedChange = { meshProvider.setPersistentEnabled(it) }
+                checked = meshEnabled,
+                onCheckedChange = { meshProvider?.setEnabled(it) }
             )
         }
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))

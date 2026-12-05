@@ -72,12 +72,12 @@ fun NfcIssuerCertificateWorkbenchPanel(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(Modifier.height(12.dp))
-            Text("Issuer ID", style = MaterialTheme.typography.labelLarge)
-            Text(shortId, fontFamily = FontFamily.Monospace)
-            Spacer(Modifier.height(8.dp))
-            Text("SHA-256 public-key fingerprint", style = MaterialTheme.typography.labelLarge)
-            SelectionContainer {
-                Text(fingerprint, fontFamily = FontFamily.Monospace)
+            NfcSectionCard("Public issuer identity", "Safe to copy for registry and later validation.") {
+                Text("Issuer ID", style = MaterialTheme.typography.labelLarge)
+                Text(shortId, fontFamily = FontFamily.Monospace)
+                Spacer(Modifier.height(8.dp))
+                Text("SHA-256 public-key fingerprint", style = MaterialTheme.typography.labelLarge)
+                SelectionContainer { Text(fingerprint, fontFamily = FontFamily.Monospace) }
             }
             Spacer(Modifier.height(12.dp))
             Row(Modifier.fillMaxWidth()) {
@@ -187,21 +187,15 @@ object NfcIssuerIdentityCapabilityScreen : CapabilityScreenSpec {
             onConfirm = { result?.let(onConfirmed) },
             onCancel = onCancel
         ) {
-            Text(
-                "This is the public identity of the signing key this MethodMesh installation uses when it provisions NFC credentials.",
-                style = MaterialTheme.typography.bodyMedium
-            )
-            Text(
-                "The private signing key remains in Android Keystore. The MethodMesh issuer certificate is a public identity bundle, not an X.509 CA certificate and not a study authorisation decision.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Spacer(Modifier.height(12.dp))
-            Text("Short issuer ID", style = MaterialTheme.typography.labelLarge)
-            Text(shortId.ifBlank { "…" }, fontFamily = FontFamily.Monospace)
-            Spacer(Modifier.height(10.dp))
-            Text("Canonical public-key SHA-256 fingerprint", style = MaterialTheme.typography.labelLarge)
-            Text(fingerprint.ifBlank { "…" }, fontFamily = FontFamily.Monospace)
+            NfcSectionCard("Public issuer identity", "This installation's signing-key identity for NFC credential provisioning.") {
+                Text("Short issuer ID", style = MaterialTheme.typography.labelLarge)
+                Text(shortId.ifBlank { "…" }, fontFamily = FontFamily.Monospace)
+                Spacer(Modifier.height(10.dp))
+                Text("Canonical public-key SHA-256 fingerprint", style = MaterialTheme.typography.labelLarge)
+                Text(fingerprint.ifBlank { "…" }, fontFamily = FontFamily.Monospace)
+                Spacer(Modifier.height(10.dp))
+                Text("The private key remains in Android Keystore. This public bundle is not a study authorisation decision.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
             Spacer(Modifier.height(12.dp))
             Row(Modifier.fillMaxWidth()) {
                 Button(

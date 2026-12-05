@@ -27,6 +27,7 @@ object DocumentScannerFields {
     const val PAGE_IMAGE_URIS_JSON = "document_scan_page_image_uris_json"
     const val SCANNER_PDF_URI = "document_scan_pdf_uri"
     const val SEARCHABLE_PDF_URI = "document_scan_searchable_pdf_uri"
+    const val PDF_FILENAME = "document_scan_pdf_filename"
     const val OCR_TEXT = "document_scan_ocr_text"
     const val OCR_TEXT_FILE_URI = "document_scan_ocr_text_file_uri"
     const val OCR_PAGE_COUNT = "document_scan_ocr_page_count"
@@ -49,6 +50,7 @@ object DocumentScannerFields {
         PAGE_IMAGE_URIS_JSON,
         SCANNER_PDF_URI,
         SEARCHABLE_PDF_URI,
+        PDF_FILENAME,
         OCR_TEXT,
         OCR_TEXT_FILE_URI,
         OCR_PAGE_COUNT,

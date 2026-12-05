@@ -1,18 +1,15 @@
-package com.example.methodmesh.modules.trustedtimestamp
+package com.example.methodmesh.core.timeassurance
 
 import com.example.methodmesh.platform.timestamp.TrustedTimestampEvidence
-
-import com.example.methodmesh.core.timeassurance.ClockAnchorPublishResult
-import com.example.methodmesh.core.timeassurance.ClockAssuranceRuntime
-import com.example.methodmesh.core.timeassurance.MonotonicSnapshot
-import com.example.methodmesh.core.timeassurance.VerifiedTimeAnchorCandidate
 import java.time.Instant
 
 /**
- * Bridges validated RFC 3161 evidence into the project-wide clock-assurance
- * service without making core depend on a capability module.
+ * Shared bridge for capabilities that validate RFC 3161 evidence and want to
+ * publish it as a clock-assurance anchor. Capability modules may call this
+ * core service after their own trust-path validation; core deliberately does
+ * not know which capability acquired the evidence.
  */
-internal object TrustedTimestampClockAnchor {
+object TrustedTimestampClockAnchor {
     fun publishIfTrusted(
         evidence: TrustedTimestampEvidence,
         acquisitionStarted: MonotonicSnapshot,

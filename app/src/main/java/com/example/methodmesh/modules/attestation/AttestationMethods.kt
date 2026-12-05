@@ -2,6 +2,7 @@ package com.example.methodmesh.modules.attestation
 
 import com.example.methodmesh.core.methodmesh.ArchitectureId
 import com.example.methodmesh.core.methodmesh.ArchitectureRef
+import com.example.methodmesh.core.methodmesh.AttestationContract
 import com.example.methodmesh.core.methodmesh.ExecutionRequest
 import com.example.methodmesh.core.methodmesh.ExecutionResult
 import com.example.methodmesh.core.methodmesh.InvocationContext
@@ -19,9 +20,9 @@ import com.example.methodmesh.core.methodmesh.runtime.As100Method
 import com.example.methodmesh.settings.SettingsState
 
 object As100CreateAttestationMethod : As100Method {
-    const val ID = "attestation.create"
-    const val VERSION = "1.2.0"
-    const val SCHEMA_VERSION = "4"
+    const val ID = AttestationContract.METHOD_ID
+    const val VERSION = AttestationContract.METHOD_VERSION
+    const val SCHEMA_VERSION = AttestationContract.SCHEMA_VERSION
 
     override val id: String = ID
     override val ref: ArchitectureRef = ArchitectureRef(ArchitectureId(ID), "Method", "Create signed attestation")

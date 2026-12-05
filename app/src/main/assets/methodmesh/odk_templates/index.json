@@ -3514,7 +3514,7 @@
       "centralFormId": "document_scan",
       "formVersion": "2026090703",
       "assetPath": "methodmesh/odk_templates/documentscanner/example_odk_document_scan.xlsx",
-      "sha256": "4cdd907159e4f1d09ad303aa3ba5287335ddf8fd737c40e43b22342b54321ddf",
+      "sha256": "fd8fa78d5e51c987568f04143e6e7caafdd6e1e202950bf01f05e911d1fb4170",
       "capabilityIds": [],
       "tags": [],
       "validation": {
@@ -3544,7 +3544,7 @@
       "centralFormId": "documentscanner_document_scan",
       "formVersion": "2026090701",
       "assetPath": "methodmesh/odk_templates/documentscanner/example_odk_showcase_document_scan.xlsx",
-      "sha256": "abd675efb679eb4547c8ac942cdd2dca82447fa7ec40e4c2131c8c4a62a14731",
+      "sha256": "6e221ed8edd73d38ff88346712b6116425d7600ff3d158eb6667a596e8f4fc0c",
       "capabilityIds": [],
       "tags": [],
       "validation": {
@@ -5153,7 +5153,7 @@
       "centralFormId": "image_redact",
       "formVersion": "2026090703",
       "assetPath": "methodmesh/odk_templates/imageredaction/example_odk_image_redact.xlsx",
-      "sha256": "95471e7a7a791e43c151c22156ee4d1d327fee33ce9824f5aa7bbe2cc351f48e",
+      "sha256": "aaf80a86099bf321bfaba6ffdadb87bc777552e38f0f4e884d2a2513a1416e87",
       "capabilityIds": [],
       "tags": [],
       "validation": {
@@ -5183,7 +5183,7 @@
       "centralFormId": "imageredaction_image_redact",
       "formVersion": "2026090701",
       "assetPath": "methodmesh/odk_templates/imageredaction/example_odk_showcase_image_redact.xlsx",
-      "sha256": "86fc694c5a867a9d99dd7d113a9ab31b401bac388f20e28d413ffa71c647cb2c",
+      "sha256": "cb966b8f160453a2b7fd9145d3ed2c26357727294e6bd6a26279da281ebca030",
       "capabilityIds": [],
       "tags": [],
       "validation": {
@@ -8914,9 +8914,9 @@
       "sourceFileName": "example_odk_showcase_sms_send.xlsx",
       "sourceRelativePath": "modules/sms/docs/example_odk_showcase_sms_send.xlsx",
       "centralFormId": "sms_sms_send",
-      "formVersion": "2026090701",
+      "formVersion": "2026101602",
       "assetPath": "methodmesh/odk_templates/sms/example_odk_showcase_sms_send.xlsx",
-      "sha256": "35c11b04f37e49c3692e220bdc7ad1a56d873eb3e050b737bdc1c349f9ed4054",
+      "sha256": "f2f96ea63bab787d3e29e3238ae78a4d615a699d8241a8c424f4b3c5a0785fd0",
       "capabilityIds": [],
       "tags": [],
       "validation": {
@@ -8934,9 +8934,9 @@
       "sourceFileName": "example_odk_sms_send.xlsx",
       "sourceRelativePath": "modules/sms/docs/example_odk_sms_send.xlsx",
       "centralFormId": "example_odk_sms_send",
-      "formVersion": "2026090703",
+      "formVersion": "2026101602",
       "assetPath": "methodmesh/odk_templates/sms/example_odk_sms_send.xlsx",
-      "sha256": "338ef060c1da5e7778a6afe445c41e93b33c0a271e8d8142dca35e46aec7a2df",
+      "sha256": "20a1c01aeb625aeb2beeab74ffb03067c0205e45241b1263ad2c8b69bc867c65",
       "capabilityIds": [],
       "tags": [],
       "validation": {

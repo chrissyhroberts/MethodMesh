@@ -74,6 +74,10 @@ import com.journeyapps.barcodescanner.DecoratedBarcodeView
 import com.journeyapps.barcodescanner.DefaultDecoderFactory
 import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
+import com.google.mlkit.vision.barcode.BarcodeScanning
+import com.google.mlkit.vision.barcode.common.Barcode
+import com.google.mlkit.vision.barcode.BarcodeScannerOptions
+import com.google.mlkit.vision.common.InputImage
 import java.time.Instant
 
 /**
@@ -302,6 +306,7 @@ private class CodeScanCapabilityScreen(
                     payloadUrl = workingUrl,
                     status = status,
                     onDecoded = ::acceptDecodedPayload,
+                    onStatus = { status = it },
                     onCopyPayload = { payload -> copyValue(appContext, payload, "Barcode payload") },
                     onOpenLink = { url -> openHttpLink(appContext, url) },
                     onCommit = { commitWorkingResult() }
@@ -387,6 +392,7 @@ private fun EmbeddedBarcodeScannerWindow(
     payloadUrl: String?,
     status: String,
     onDecoded: (String, String) -> Unit,
+    onStatus: (String) -> Unit,
     onCopyPayload: (String) -> Unit,
     onOpenLink: (String) -> Unit,
     onCommit: () -> Unit
@@ -401,6 +407,20 @@ private fun EmbeddedBarcodeScannerWindow(
     }
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         cameraGranted = granted
+    }
+    val onDecodedState = rememberUpdatedState(onDecoded)
+    val onStatusState = rememberUpdatedState(onStatus)
+    val formatsState = rememberUpdatedState(formatsRaw)
+    val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        onStatusState.value("Reading saved image…")
+        decodeBarcodeImage(
+            context = context,
+            uri = uri,
+            formatsRaw = formatsState.value,
+            onDecoded = onDecodedState.value,
+            onStatus = onStatusState.value
+        )
     }
 
     LaunchedEffect(Unit) {
@@ -525,7 +545,8 @@ private fun EmbeddedBarcodeScannerWindow(
                 color = MaterialTheme.colorScheme.surface.copy(alpha = 0.95f),
                 tonalElevation = 6.dp
             ) {
-                if (payload.isNullOrBlank()) {
+                Column(Modifier.fillMaxWidth()) {
+                    if (payload.isNullOrBlank()) {
                     Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
                         Text("Point the camera at a code", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                         Spacer(Modifier.height(2.dp))
@@ -535,7 +556,7 @@ private fun EmbeddedBarcodeScannerWindow(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
-                } else {
+                    } else {
                     Column(Modifier.padding(14.dp)) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -577,10 +598,89 @@ private fun EmbeddedBarcodeScannerWindow(
                             ) { Text("Commit") }
                         }
                     }
+                    }
+                    OutlinedButton(
+                        onClick = { imagePicker.launch(arrayOf("image/*")) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 10.dp)
+                    ) { Text("Select from file") }
                 }
             }
         }
     }
+}
+
+private fun decodeBarcodeImage(
+    context: Context,
+    uri: Uri,
+    formatsRaw: String,
+    onDecoded: (String, String) -> Unit,
+    onStatus: (String) -> Unit
+) {
+    val requestedFormats = mlKitBarcodeFormats(formatsRaw)
+    val options = BarcodeScannerOptions.Builder().apply {
+        if (requestedFormats != null) setBarcodeFormats(requestedFormats.first(), *requestedFormats.drop(1).toIntArray())
+    }.build()
+    val scanner = BarcodeScanning.getClient(options)
+    val task = runCatching { scanner.process(InputImage.fromFilePath(context, uri)) }
+        .getOrElse { error ->
+            scanner.close()
+            onStatus("Could not open image: ${error.message ?: "unknown error"}")
+            return
+        }
+    task.addOnSuccessListener { results ->
+        val decoded = results.firstOrNull { !it.rawValue.isNullOrBlank() }
+        if (decoded == null) {
+            onStatus("No barcode found in that image.")
+        } else {
+            onDecoded(decoded.rawValue.orEmpty(), mlKitBarcodeFormatName(decoded.format))
+            onStatus("Saved image decoded.")
+        }
+    }.addOnFailureListener { error ->
+        onStatus("Could not read image: ${error.message ?: "unknown error"}")
+    }.addOnCompleteListener {
+        scanner.close()
+    }
+}
+
+private fun mlKitBarcodeFormats(raw: String): IntArray? {
+    val formats = barcodeFormats(raw)?.mapNotNull { name ->
+        when (name) {
+            "QR_CODE" -> Barcode.FORMAT_QR_CODE
+            "DATA_MATRIX" -> Barcode.FORMAT_DATA_MATRIX
+            "AZTEC" -> Barcode.FORMAT_AZTEC
+            "PDF_417", "PDF417" -> Barcode.FORMAT_PDF417
+            "CODE_128" -> Barcode.FORMAT_CODE_128
+            "CODE_39" -> Barcode.FORMAT_CODE_39
+            "CODE_93" -> Barcode.FORMAT_CODE_93
+            "CODABAR" -> Barcode.FORMAT_CODABAR
+            "EAN_13" -> Barcode.FORMAT_EAN_13
+            "EAN_8" -> Barcode.FORMAT_EAN_8
+            "ITF" -> Barcode.FORMAT_ITF
+            "UPC_A" -> Barcode.FORMAT_UPC_A
+            "UPC_E" -> Barcode.FORMAT_UPC_E
+            else -> null
+        }
+    }?.distinct()
+    return formats?.takeIf { it.isNotEmpty() }?.toIntArray()
+}
+
+private fun mlKitBarcodeFormatName(format: Int): String = when (format) {
+    Barcode.FORMAT_QR_CODE -> "QR_CODE"
+    Barcode.FORMAT_DATA_MATRIX -> "DATA_MATRIX"
+    Barcode.FORMAT_AZTEC -> "AZTEC"
+    Barcode.FORMAT_PDF417 -> "PDF_417"
+    Barcode.FORMAT_CODE_128 -> "CODE_128"
+    Barcode.FORMAT_CODE_39 -> "CODE_39"
+    Barcode.FORMAT_CODE_93 -> "CODE_93"
+    Barcode.FORMAT_CODABAR -> "CODABAR"
+    Barcode.FORMAT_EAN_13 -> "EAN_13"
+    Barcode.FORMAT_EAN_8 -> "EAN_8"
+    Barcode.FORMAT_ITF -> "ITF"
+    Barcode.FORMAT_UPC_A -> "UPC_A"
+    Barcode.FORMAT_UPC_E -> "UPC_E"
+    else -> "UNKNOWN"
 }
 
 private fun decoderFactoryFor(raw: String): DefaultDecoderFactory {

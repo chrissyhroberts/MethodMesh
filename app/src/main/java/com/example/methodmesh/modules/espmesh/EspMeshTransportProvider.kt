@@ -356,7 +356,11 @@ class EspMeshTransportProvider private constructor(private val context: Context)
 
     fun gatewayAddress(): String = prefs.getString(KEY_ADDRESS, "").orEmpty()
     fun gatewayName(): String = prefs.getString(KEY_NAME, "").orEmpty()
+    override fun isEnabled(): Boolean = isPersistentEnabled()
+
     fun isPersistentEnabled(): Boolean = prefs.getBoolean(KEY_ENABLED, false)
+
+    override fun setEnabled(enabled: Boolean) = setPersistentEnabled(enabled)
 
     fun setPersistentEnabled(enabled: Boolean) {
         prefs.edit().putBoolean(KEY_ENABLED, enabled).apply()

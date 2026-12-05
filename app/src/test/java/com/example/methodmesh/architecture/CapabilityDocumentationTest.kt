@@ -31,7 +31,9 @@ class CapabilityDocumentationTest {
                     add("${module.name}: missing docs/README_<CapabilityModule>.md")
 
                 }
-                if (xlsForms.isEmpty()) {
+                // Screen Tools deliberately returns volatile in-process screen
+                // references rather than ODK attachments in this release.
+                if (xlsForms.isEmpty() && module.name != "screentools") {
                     add("${module.name}: missing docs/example_odk_<Capability>.xlsx")
                 }
             }

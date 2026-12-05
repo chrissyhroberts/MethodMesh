@@ -32,6 +32,14 @@ class SoftwareProvenanceTest {
         assertEquals("unknown", (envelope["capability"] as Map<*, *>)["version"])
         assertEquals("not_captured", (envelope["capability"] as Map<*, *>)["provenance_status"])
     }
+    @Test fun `full envelope records timestamping as not requested when no policy exists`() {
+        val timestamping = OutputFormatter.fullEnvelope(
+            ExecutionResult(request(), TransformationStatus.Succeeded)
+        )["timestamping"] as Map<*, *>
+        assertEquals("not_requested", timestamping["policy"])
+        assertEquals("not_requested", timestamping["status"])
+    }
+
     @Test fun `snapshot deduplicates capabilities preserving execution order`() {
         val other = identity("1.0.0").copy(id = "test.other")
         ExecutionSoftwareMetadataRegistry.install(listOf(identity("1.0.0"), other))

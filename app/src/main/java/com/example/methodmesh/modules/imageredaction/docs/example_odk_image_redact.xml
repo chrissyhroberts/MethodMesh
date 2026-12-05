@@ -31,7 +31,7 @@
       </instance>
       <bind jr:preload="timestamp" jr:preloadParams="start" nodeset="/data/start" type="dateTime"/>
       <bind jr:preload="timestamp" jr:preloadParams="end" nodeset="/data/end" type="dateTime"/>
-      <bind nodeset="/data/image_redaction/redacted_image_uri" type="string"/>
+      <bind nodeset="/data/image_redaction/redacted_image_uri" type="binary"/>
       <bind nodeset="/data/image_redaction/methodmesh_full_json" type="string"/>
       <bind nodeset="/data/image_redaction/methodmesh_execution_id" type="string"/>
       <bind nodeset="/data/image_redaction/methodmesh_status" type="string"/>
@@ -52,10 +52,10 @@
   <h:body>
     <group appearance="field-list" intent="com.example.methodmesh.EXECUTE_METHOD(method_id='image.redact',input_source='camera',input_grid_rows='10',input_grid_columns='10',input_redaction_style='black',input_redaction_mode='redact',input_payload_mode='FULL',return_mode='flat')" ref="/data/image_redaction">
       <label>Redact image</label>
-      <input ref="/data/image_redaction/redacted_image_uri">
+      <upload ref="/data/image_redaction/redacted_image_uri" mediatype="image/*">
         <label>Redacted image</label>
-        <hint>Main returned attachment URI. Configure this ODK field to receive the returned image/file value if your form runner supports binary return handling.</hint>
-      </input>
+        <hint>Redacted JPEG returned as an ODK attachment.</hint>
+      </upload>
       <input ref="/data/image_redaction/methodmesh_full_json">
         <label>Redaction metadata JSON</label>
         <hint>Full MethodMesh JSON metadata for audit/background storage.</hint>
@@ -97,7 +97,7 @@
     </group>
     <input ref="/data/summary">
       <label>Redaction saved</label>
-      <hint>Store the redacted image URI and MethodMesh JSON. The original image is not returned by image.redact.</hint>
+      <hint>Store the redacted image attachment and MethodMesh JSON. The original image is not returned by image.redact.</hint>
     </input>
   </h:body>
 </h:html>

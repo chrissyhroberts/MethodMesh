@@ -137,7 +137,7 @@ The original image is used transiently for editing and is not returned as a capa
 
 - `example_odk_image.redact.xlsx`
 
-The example returns the redacted image URI as the main result and `methodmesh_full_json` as the auditable metadata field. Android also grants the returned image content URI to the calling app.
+The example declares `redacted_image_uri` as a binary `upload` field, so ODK imports the returned JPEG as an attachment rather than storing the Android `content://` grant as text. `methodmesh_full_json` remains the auditable metadata field. The historical `_uri` suffix is retained for contract compatibility.
 
 ## Native use
 

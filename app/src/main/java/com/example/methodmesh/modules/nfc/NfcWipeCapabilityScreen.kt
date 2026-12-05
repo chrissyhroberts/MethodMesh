@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.Button
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -130,12 +129,9 @@ object NfcWipeCapabilityScreen : CapabilityScreenSpec {
             onConfirm = { result?.let(onConfirmed) },
             onCancel = onCancel
         ) {
-            Text(
-                "This replaces the NDEF message with an empty record. It does not claim forensic erasure of the chip's physical memory.",
-                style = MaterialTheme.typography.bodyMedium
-            )
+            NfcSectionCard("Clear tag contents", "This replaces the NDEF message with an empty record; it does not claim forensic erasure of chip memory.") { }
             Spacer(Modifier.height(12.dp))
-            Text(status)
+            if (active) NfcScanPrompt("Ready to wipe", "Hold the NFC tag near the back of the phone.") else NfcStatusCard(status)
             if (!context.startsImmediately && !active && result == null) {
                 Spacer(Modifier.height(10.dp))
                 Button(onClick = { startWipe() }, modifier = Modifier.fillMaxWidth()) {
