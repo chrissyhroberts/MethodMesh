@@ -30,8 +30,6 @@ The central principle is simple:
 
 > **The protocol, the form, the action, the data, and the evidence should describe the same piece of work.**
 
-RIL — the Research Intent Language — is the language used to express that work. It describes what should happen, the context in which it should happen, the inputs and rules to use, and the result to return. The transport might be an Android intent or an ODK integration; the meaning stays the same.
-
 ```mermaid
 flowchart LR
     P["Research protocol<br/>What the study is meant to do"]
@@ -125,7 +123,7 @@ com.example.methodmesh.EXECUTE_METHOD(
 
 The `input_` prefix belongs to the transport. The capability itself receives the canonical input name, such as `count`.
 
-RIL can also be supplied explicitly when the request needs to show its action, context, rules, and requested result together. You do not need to write RIL to use MethodMesh from an ordinary form.
+RIL — the Research Intent Language — is the more technical layer used to express that work. It describes what should happen, the context in which it should happen, the inputs and rules to use, and the result to return. The transport might be an Android intent or an ODK integration; the meaning stays the same. RIL can be supplied explicitly when a request needs to show its action, context, rules, and requested result together, but you do not need to write RIL to use MethodMesh from an ordinary form.
 
 ## Results and evidence
 
