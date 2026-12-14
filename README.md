@@ -1,12 +1,28 @@
 # MethodMesh
 
-MethodMesh is an offline-first Android toolkit and capability runtime for research, fieldwork, measurement, and practical observation.
+MethodMesh is a free, open-source Android app and runtime for building research and fieldwork workflows. It connects protocols and forms to reusable methods that collect, transform, and check information from phone sensors, documents, images, NFC credentials, connected devices, online sources, and other apps, then returns structured results with the context needed to understand what happened. The same method can be started by a person, a form, a protocol, or a scheduled job.
 
-It gives a person, an ODK form, a protocol, or a scheduled job access to the same small, well-defined actions. A phone can scan a document, read a sensor, redact an image, verify an NFC credential, capture a location, run a calculation, or exchange a file with another device. The result can then be used by the next step in the workflow.
+![MethodMesh system overview](docs/assets/MethodMesh_Overview.png)
+
+The aim is to give research teams one extensible place to assemble data capture, specialist tools, device interactions, and evidence of how work was done. MethodMesh is offline-first where the workflow allows it, and it keeps the method’s meaning separate from the screen, form, or device used to run it.
 
 > **Work in progress — alpha release.** MethodMesh is being actively developed. Interfaces, capability contracts, data formats, and module names may change. It is intended for experimentation, development, and controlled field evaluation rather than unsupervised production use.
 
-## The idea
+## One runtime, many entry points
+
+MethodMesh is one shared runtime with many ways to start work. Someone can use the app directly, or an ODK/XLSForm, another Android app, a preset, a trigger, or a schedule can call the same public capability contract. The result can be returned to the caller with its files and execution context.
+
+![MethodMesh runtime, capability modules, and entry points](docs/assets/showcase/methodmesh-runtime-entrypoints.png)
+
+The point is not to replace every specialist tool. It is to give those tools a common place to run, a consistent way to exchange results, and a shared foundation for recording what happened.
+
+## Why a shared capability layer matters
+
+Research teams often need many small tools, but each additional app brings another codebase, deployment path, interface, and set of assumptions about evidence. MethodMesh groups reusable capabilities behind one runtime so that a workflow can add a method without creating another standalone app around it.
+
+![The case for shared capability infrastructure](docs/assets/showcase/methodmesh-capability-infrastructure.png)
+
+## How the pieces fit together
 
 Research work is usually split across a protocol, a form, several small apps, a database, and a collection of audit notes. MethodMesh connects those parts through a shared language and a shared model of the things being observed.
 
@@ -36,18 +52,6 @@ flowchart LR
 ```
 
 This is the top-level MethodMesh graph: RIL is the connecting language, not another separate application or form system.
-
-## Selected workflows
-
-The showcase deck includes useful product screenshots: one phone app can expose many capabilities, while specialist workflows can still return structured results to a form or protocol.
-
-| One MethodMesh home | Paper Bridge in the field |
-| --- | --- |
-| ![MethodMesh home screen](docs/assets/showcase/methodmesh-home.png) | ![Paper Bridge paper form and phone capture](docs/assets/showcase/paper-bridge.png) |
-
-The same pattern applies to privacy-sensitive media. The redaction capability lets an operator mark regions before the edited image is returned to the calling workflow.
-
-![MethodMesh image redaction workflow](docs/assets/showcase/image-redaction.png)
 
 ## What MethodMesh can do
 
@@ -151,6 +155,22 @@ Recent work has extended MethodMesh beyond the original collection and utility t
 - improved module-owned forms, contracts, examples, and documentation.
 
 These areas have different maturity levels. Check the module documentation before treating an experimental capability as suitable for a particular study or field deployment.
+
+## Illustrative examples
+
+These panels are examples of the kinds of capabilities and workflows MethodMesh can present. They are included as product illustrations, not claims about adoption by any organisation.
+
+### 1. Capabilities across domains
+
+![MethodMesh capabilities across domains](docs/assets/showcase/capabilities-by-domain.png)
+
+### 2. Connected research workflows
+
+![MethodMesh exemplar workflows](docs/assets/showcase/exemplar-workflows.png)
+
+### 3. Privacy-sensitive data handling
+
+![MethodMesh privacy capabilities](docs/assets/showcase/privacy-capabilities.png)
 
 ## Download
 
